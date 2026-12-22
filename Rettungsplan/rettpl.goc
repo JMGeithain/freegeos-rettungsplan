@@ -1,0 +1,634 @@
+/***********************************************************************
+ *
+ *  PROJEKT:   Rettungsplan 1.0 fuer FreeGEOS
+ *  DATEI:     rettpl.goc  -  Hauptdatei: Typen, Klassen, Variablen,
+ *                            Programm- und Dokumentobjekte
+ *
+ *  Flucht- und Rettungsplaene nach DIN ISO 23601 / ASR A1.3 zeichnen:
+ *
+ *    - Grundriss in echten Metern: Waende, Raeume, Tueren, Fenster,
+ *      Treppen, Aufzuege, Einrichtung, Raumnamen, Masse,
+ *    - Fluchtwege und Fluchtflaechen, 32 Sicherheitszeichen nach
+ *      ISO 7010 mit Richtungspfeilen, Standort des Betrachters,
+ *    - Planrahmen mit Titelzeile, Verhaltensregeln, Planangaben,
+ *      Uebersichtsplan und einer Legende, die sich selbst fuellt,
+ *    - Pruefung des Plans, Drehen fuer die lagerichtige Darstellung,
+ *    - dazu alles, was GeoDraw kann: Zeiger, Drehen, Text, Linien,
+ *      Formen, Kurven, Bitmaps, Farben, Verlaeufe, Gruppen, Ausrichten,
+ *      Import/Export, Lineale, Gitter, Hilfslinien, Drucken ...
+ *
+ *  Grundlage ist GeoGrundriss 1.0 (JMGeithain/freegeos-geogrundriss).
+ *
+ *  WIE ES ZUSAMMENHAENGT (in Worten)
+ *    Das Zeichenblatt ist wie in GeoDraw ein GrObjBody aus der
+ *    GrObj-Bibliothek. GBodyClass ist davon abgeleitet und faengt die
+ *    Maus nur dann ab, wenn ein Werkzeug der Leiste "Plan" gewaehlt ist;
+ *    sonst geht alles an die Bibliothek.
+ *    Diese Werkzeuge erzeugen ganz normale Zeichenobjekte: eine Wand ist
+ *    eine dicke Linie, eine Tuer oder ein Fluchtweg eine Gruppe, ein
+ *    Sicherheitszeichen eine Grafikfolge (GString). Darum wirken alle
+ *    GeoDraw-Befehle auch auf sie (verschieben, drehen, kopieren ...).
+ *    Damit das Programm eine Wand oder ein Zeichen spaeter wiedererkennt
+ *    (Tueren fangen, Legende fuellen, Plan pruefen), traegt das
+ *    Linienattribut eine Marke: die Gehrungsgrenze (miterLimit), die bei
+ *    diesen Objekten sonst keine Wirkung hat. Siehe MARK_... und GetMark().
+ *
+ *  AUFTEILUNG DES QUELLTEXTS
+ *    rettpl.goc   diese Datei
+ *    gdraw.goh    Oberflaeche: alles aus GeoDraw (Menues, Leisten)
+ *    gplan.goh    Oberflaeche: Menue und Leiste "Plan", Dialoge, Texte
+ *    gdoc.goh     Dokument: anlegen, oeffnen, Lineale, Blatt, Drucken
+ *    gmath.goh    Meter <-> Punkte, Laengen, Zahlen als Text
+ *    gobj.goh     Zeichenobjekte erzeugen und wiederfinden
+ *    gsym.goh     Zeichen, Bauteile, Einrichtung: Tabellen und Zeichnen
+ *    gzeich.goh   Polygone der ISO-7010-Zeichen (tools/make_zeichen.py)
+ *    garea.goh    Raeume, Fluchtflaechen; Plan umrechnen und drehen
+ *    gtool.goh    Werkzeuge: Maus, Fangen, Vorschau, Einsetzen
+ *    gframe.goh   Planrahmen, Legende, Pruefung nach DIN ISO 23601
+ *    gcmd.goh     Befehle aus Menue, Leiste und Dialogen
+ *    gicon.goh    Programm- und Dokumentsymbol (tools/make_icon.py)
+ *    glogo.goh    Logo im Info-Fenster
+ *
+ *  THREADS
+ *    Prozess-Thread: Dokument, Zeichenblatt, Werkzeugkopf - also alles,
+ *                    was zeichnet und rechnet. Auch die Befehle aus den
+ *                    Menues gehen an den Prozess.
+ *    UI-Thread:      Menues, Leisten, Dialoge, Vorschau der Zeichen.
+ *
+ *  MASSE
+ *    In der Wirklichkeit wird in ganzen Millimetern gerechnet (sdword),
+ *    auf dem Blatt in Punkten mit 16 Bit Nachkomma (WWFixedAsDWord).
+ *    PtFromMm() und MmFromPt() rechnen mit dem Massstab um.
+ *
+ *  Umlaute in C-Texten im GEOS-Zeichensatz: \212 = ae, \232 = oe,
+ *  \237 = ue, \247 = ss, \200 = Ae, \205 = Oe, \206 = Ue.
+ *
+ *  SPDX-License-Identifier: Apache-2.0
+ *  2026 (c) Johannes Moeller, Syhra
+ *
+ ***********************************************************************/
+
+@include <stdapp.goh>
+@include <spool.goh>
+@include <grobj.goh>
+@include <ruler.goh>
+@include <impex.goh>
+@include <spell.goh>
+@include <Objects/splineC.goh>
+@include <Objects/bitmapC.goh>
+@include <Objects/colorC.goh>
+@include <Objects/styles.goh>
+@include <Objects/vTextC.goh>
+@include <Objects/Text/tCtrlC.goh>
+@include <Objects/gViewCC.goh>
+@include <Objects/gEditCC.goh>
+@include <Objects/gToolCC.goh>
+@include <Objects/gDCtrlC.goh>
+#include <vm.h>
+#include <chunkarr.h>
+#include <token.h>
+#include <uDialog.h>
+#include <input.h>
+#include <char.h>
+#include <initfile.h>
+#include <Ansi/string.h>
+
+/***********************************************************************
+ *              Konstanten
+ ***********************************************************************/
+#define MANUF_ID        16506           /* Hersteller-ID von Johannes Moeller */
+#define DOC_TOKEN       "RETD"          /* Kennung der Plan-Dokumente */
+
+#define PROTO_MAJOR     1               /* Fassung des Dokumentformats */
+#define PROTO_MINOR     0
+
+#define RULER_SIZE      15              /* Breite der Lineale (Bildpunkte) */
+#define DEF_WIDTH       1191            /* Vorgabe: DIN A3 quer (Punkte) */
+#define DEF_HEIGHT      842
+#define DEF_MARGIN      20              /* Vorgabe: Rand des Blatts */
+#define DEF_SCALE       100             /* Vorgabe: Massstab 1:100 */
+
+/* ---- Werkzeuge der Leiste "Plan" ---- */
+#define T_NONE          0               /* keins: GeoDraw-Werkzeug aktiv */
+#define T_WALL          1               /* Wand ziehen */
+#define T_ROOM          2               /* rechteckigen Raum aufziehen */
+#define T_DOOR          3               /* Tuer in eine Wand setzen */
+#define T_WINDOW        4               /* Fenster in eine Wand setzen */
+#define T_SYMBOL        5               /* Zeichen oder Bauteil einsetzen */
+#define T_DIM           6               /* Mass ziehen */
+#define T_AREA          7               /* Raum anklicken: Raumname */
+#define T_ROUTE         8               /* Fluchtweg ziehen */
+#define T_FLOOR         9               /* Raum als Fluchtflaeche anlegen */
+#define T_YOU           10              /* Standort des Betrachters */
+
+/* ---- Tuerarten ---- */
+#define DK_SINGLE       0               /* Drehtuer */
+#define DK_DOUBLE       1               /* zweifluegelige Tuer */
+#define DK_SLIDE        2               /* Schiebetuer */
+#define DK_OPEN         3               /* Durchgang ohne Tuer */
+
+/* ---- Schalter im Menue Plan (opts) ---- */
+#define OP_ORTHO        0x0001          /* Waende nur waagrecht/senkrecht */
+#define OP_SNAP         0x0002          /* an Wandenden und Waenden fangen */
+#define OP_TOWALL       0x0004          /* Einrichtung an die Wand ruecken */
+#define OP_ROOMLABEL    0x0008          /* neuer Raum bekommt Beschriftung */
+#define OP_COLOR        0x0010          /* Einrichtung farbig */
+#define OP_ROOMAREA     0x0020          /* Flaeche zum Raumnamen */
+#define OP_DEFAULT      (OP_ORTHO | OP_SNAP | OP_TOWALL)
+
+/* ---- Bestandteile des Planrahmens (Dialog "Plan einrichten") ---- */
+#define FO_FIRE         0x0001          /* Verhalten im Brandfall */
+#define FO_ACC          0x0002          /* Verhalten bei Unfaellen */
+#define FO_LEGEND       0x0004          /* Legende */
+#define FO_OVER         0x0008          /* Feld fuer den Uebersichtsplan */
+#define FO_ANY          0x8000          /* Plan ist eingerichtet */
+#define FO_DEFAULT      (FO_FIRE | FO_ACC | FO_LEGEND | FO_OVER)
+
+/* ---- Teile des Rahmens (Nummer zur Marke MARK_FRAME) ---- */
+#define FR_LINE         0               /* Linien, Fuellungen, Regeltexte */
+#define FR_TITLE        1               /* Ueberschrift */
+#define FR_FIRE         2               /* Titel "Verhalten im Brandfall" */
+#define FR_ACC          3               /* Titel "Verhalten bei Unfaellen" */
+#define FR_OVER         4               /* Feld Uebersichtsplan */
+#define FR_DATA         10              /* Planangaben 10, 11, ... */
+#define FR_NDATA        6               /* Objekt, Geschoss, Plan-Nr.,
+                                         * Ersteller, Datum, Massstab */
+#define FR_SCALE        5               /* davon der Massstab */
+#define FIELD_LEN       41              /* Laenge der Eingabefelder + 1 */
+#define TITLE_LEN       61
+#define EMPTY_FIELD     "________"      /* leere Planangabe */
+#define CHECK_MAX       3500            /* Puffer fuer den Pruefbericht */
+
+/* ---- Marken im Linienattribut (Ganzzahl der Gehrungsgrenze) ----
+ * Der Nachkommateil sagt, was es genau ist (z.B. Nummer des Zeichens). 201 bis 205
+ * wie in GeoGrundriss. */
+#define MARK_WALL       201
+#define MARK_ROOM       202             /* Raumbeschriftung (Text) */
+#define MARK_SYMBOL     203             /* erstes Teil eines Bauteils */
+#define MARK_OPENING    204             /* erstes Teil von Tuer/Fenster */
+#define MARK_DIM        205             /* erstes Teil einer Masslinie */
+#define MARK_SIGN       206             /* Sicherheitszeichen */
+#define MARK_ROUTE      207             /* Band eines Fluchtwegs */
+#define MARK_FLOOR      208             /* Fluchtflaeche: 0 Flur, 1 Treppenraum */
+#define MARK_FRAME      209             /* Planrahmen, FR_... */
+#define MARK_LEGEND     210             /* Legende: Nummer des Zeichens */
+
+#define MAXWALL         220             /* so viele Waende werden gefangen */
+#define SNAP_PT         7               /* Fangweite in Punkten auf dem Blatt */
+#define ATTR_CHUNK      0x10            /* Attributtabelle in ihrem VM-Block */
+#define PREV_W          150             /* Groesse der Vorschau */
+#define PREV_H          110
+
+/***********************************************************************
+ *              Typen
+ ***********************************************************************/
+
+/* ein Punkt oder Vektor auf dem Blatt, in Punkten (16.16) */
+typedef struct {
+    WWFixedAsDWord x, y;
+} FPt;
+
+/* eine Wand, wie sie zum Fangen und Rechnen gebraucht wird */
+typedef struct {
+    FPt  a, b;                          /* Anfang und Ende der Mittellinie */
+    FPt  u;                             /* Richtung a -> b, Laenge 1 */
+    WWFixedAsDWord len;                 /* Laenge */
+    WWFixedAsDWord th;                  /* Dicke */
+} Wall;
+
+/* Linienattribute eines Zeichenobjekts, wie sie die GrObj-Bibliothek
+ * wirklich ablegt. In grobj.goh steht hinter dem Linienstil noch ein
+ * Feld GOBLAE_drawMode, das es in der Bibliothek (grobj.def) nicht gibt;
+ * alles danach waere um ein Byte verschoben. Deshalb die eigene Fassung. */
+typedef struct {
+    StyleSheetElementHeader LA_style;
+    byte           LA_r, LA_g, LA_b;    /* Farbe */
+    LineEnd        LA_end;              /* Linienende LE_... */
+    LineJoin       LA_join;
+    WWFixed        LA_width;            /* Linienstaerke in Punkten */
+    SystemDrawMask LA_mask;             /* Raster, SDM_0 = keine Linie */
+    LineStyle      LA_lineStyle;
+    WWFixed        LA_miter;            /* Gehrungsgrenze: traegt die Marke */
+    byte           LA_type;             /* GOLAET_BASE */
+    byte           LA_info;             /* Pfeilspitzen */
+    byte           LA_arrowAngle;
+    byte           LA_arrowLength;
+    word           LA_reserved;
+} GLineAttr;
+
+/* Kopfblock (Map-Block) der Dokumentdatei */
+typedef struct {
+    VMBlockHandle  GMB_body;            /* Block mit Zeichenblatt, Attribut-
+                                         * verwalter und Linealen */
+    dword          GMB_width;           /* Blattbreite in Punkten */
+    dword          GMB_height;          /* Blatthoehe in Punkten */
+    PageLayout     GMB_layout;          /* Papierart und Ausrichtung */
+    PCMarginParams GMB_margins;         /* Seitenraender */
+} GMapBlock;
+
+/***********************************************************************
+ *              Klassen
+ ***********************************************************************/
+
+/* Diese Klasse gibt es in der GrObj-Bibliothek, sie fehlt aber in der
+ * Kopfdatei grobj.goh */
+@deflib grobj
+@class GrObjBothColorSelectorClass, ColorSelectorClass;
+@default GCI_output = (TO_APP_TARGET);
+@default GI_states = (@default | GS_ENABLED);
+@endc
+@endlib
+
+/* Prozess: nimmt alle Befehle aus Menue und Leiste "Plan" an */
+@class GProcessClass, GenProcessClass;
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_TOOL;
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_WALL;
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_DOOR_KIND;
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_DOOR_WIDTH;
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_WIN_WIDTH;
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_NAME;
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_SNAP;
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_GRID;
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_SCALE;
+    @message (GEN_BOOLEAN_GROUP_APPLY_MSG) MSG_GP_SET_OPTS;
+    @message void MSG_GP_ROOM_APPLY();          /* Dialog "Raum nach Mass" */
+    @message void MSG_GP_WALL_APPLY();          /* Dialog "Wand nach Mass" */
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_ROUTE;
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_FLOOR;
+    @message (GEN_VALUE_APPLY_MSG) MSG_GP_SET_SIGN;
+    @message void MSG_GP_OPEN_FRAME();          /* "Plan einrichten..." */
+    @message void MSG_GP_FRAME_APPLY();
+    @message void MSG_GP_LEGEND();
+    @message void MSG_GP_ROTATE();
+    @message void MSG_GP_CENTER();
+    @message void MSG_GP_SELECT_PLAN();
+    @message void MSG_GP_CHECK();
+    @message void MSG_GP_OPEN_SYM();            /* Knopf "Zeichen..." */
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_CATEGORY;
+    @message void MSG_GP_SYM_QUERY(optr list = cx:dx, word item = bp);
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_SYMBOL;
+    @message (GEN_ITEM_GROUP_APPLY_MSG) MSG_GP_SET_ROT;
+    @message (GEN_VALUE_APPLY_MSG) MSG_GP_SET_SYM_W;
+    @message (GEN_VALUE_APPLY_MSG) MSG_GP_SET_SYM_H;
+    @message void MSG_GP_SYNC_UI();             /* Anzeige nach dem Dokument stellen */
+@endc;
+
+/* Dokument (laeuft im Prozess-Thread) */
+@class GDocumentClass, GenDocumentClass;
+@endc;
+
+/* Fenster eines Dokuments: blendet die Lineale ein und aus */
+@class GDisplayClass, GenDisplayClass;
+    @message void MSG_GD_UPDATE_RULERS(word attrs = cx);
+@endc;
+
+/* Zeichenblatt: GrObjBody mit den Werkzeugen der Leiste "Plan". Massstab
+ * und Rahmen stehen als Objektvariablen im Blatt und damit in der
+ * Dokumentdatei. */
+@class GBodyClass, GrObjBodyClass;
+    @instance word GBI_scale = DEF_SCALE;
+    @instance word GBI_frame = 0;               /* FO_..., 0 = kein Rahmen */
+    @instance char GBI_phone[FIELD_LEN];        /* Notrufnummer der Regeln */
+@endc;
+
+/* Werkzeugkopf: merkt, wenn der Benutzer ein GeoDraw-Werkzeug waehlt */
+@class GHeadClass, GrObjHeadClass;
+@endc;
+
+/* Vorschau im Fenster "Zeichen und Bauteile" */
+@class GPrevClass, VisContentClass;
+    @message void MSG_GV_SHOW(word sym = cx, word w = dx, word h = bp);
+    @instance word GVI_sym = 0;
+    @instance word GVI_w = 0;                   /* Breite und Tiefe in cm */
+    @instance word GVI_h = 0;
+@endc;
+
+@classdecl GProcessClass, neverSaved;
+@classdecl GDocumentClass;
+@classdecl GDisplayClass;
+@classdecl GBodyClass;
+@classdecl GHeadClass;
+@classdecl GPrevClass;
+
+/***********************************************************************
+ *              Globale Variablen (Prozess-Thread)
+ ***********************************************************************/
+static optr  gBody    = NullOptr;       /* Zeichenblatt des aktiven Dokuments */
+static optr  gDoc     = NullOptr;       /* sein Dokumentobjekt */
+static optr  undoLast = NullOptr;       /* letztes Objekt vor dem Schritt, siehe gobj.goh */
+static word  gScale   = DEF_SCALE;      /* sein Massstab (100 = 1:100) */
+
+static word  curTool  = T_NONE;         /* Werkzeug der Leiste "Plan" T_... */
+static Boolean toolBusy = FALSE;        /* wir stellen gerade selbst um */
+
+static word  wallMm   = 240;            /* Dicke neuer Waende */
+static word  doorKind = DK_SINGLE;
+static word  doorMm   = 885;            /* lichte Breite neuer Tueren */
+static word  winMm    = 1260;           /* Breite neuer Fenster */
+static word  roomName = 1;              /* Nummer in StrRooms */
+static word  snapMm   = 50;             /* Fangraster fuer Laengen */
+static word  gridMm   = 1000;           /* sichtbares Gitter, 0 = keins */
+static word  opts     = OP_DEFAULT;
+
+static word  routeMm  = 900;            /* Breite der Fluchtwege */
+static word  floorKind = 0;             /* Fluchtflaeche: 0 Flur, 1 Treppenraum */
+static word  signMm   = 10;             /* Groesse der Zeichen auf dem Papier */
+static word  symCat   = 0;              /* Katalog: Gruppe, Nummer ... */
+static word  symId    = 0;
+static word  symW     = 0;              /* ... Breite und Tiefe in cm (Zeichen: mm) */
+static word  symH     = 0;
+static word  symRot   = 0;              /* ... Drehung 0/90/180/270 */
+
+static Wall  walls[MAXWALL];            /* Waende des Blatts (CollectWalls) */
+static word  nWalls   = 0;
+
+static FPt   lastEnd  = { 0, 0 };       /* Ende der letzten Wand */
+static Boolean haveLast = FALSE;
+static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
+
+/***********************************************************************
+ *              Programmobjekt
+ ***********************************************************************/
+@start AppResource;
+
+@object GenApplicationClass GApp = {
+    GI_visMoniker = list { @GTextMoniker, @GLargeIconMoniker,
+                           @GSmallIconMoniker, @GTinyIconMoniker,
+                           @GMiniIconMoniker };
+    GI_comp = @GDPrimary;
+    GAI_appLevel = UIIL_ADVANCED;       /* alle Funktionen von GeoDraw */
+    gcnList(MANUFACTURER_ID_GEOWORKS, GAGCNLT_WINDOWS) = @GDPrimary;
+    gcnList(MANUFACTURER_ID_GEOWORKS, MGCNLT_APP_STARTUP) = @GDDocControl;
+    gcnList(MANUFACTURER_ID_GEOWORKS, MGCNLT_ACTIVE_LIST) =
+        @GDDocControl, @GDDisplayControl, @GDViewControl,
+        @GDRulerShowControl, @GDTabs;
+    gcnList(MANUFACTURER_ID_GEOWORKS, GAGCNLT_STARTUP_LOAD_OPTIONS) =
+        @GDToolControl;
+    /* Diese Steuerungen laden ihre Einstellungen selbst */
+    gcnList(MANUFACTURER_ID_GEOWORKS, GAGCNLT_SELF_LOAD_OPTIONS) =
+        @GDDocControl, @GDDisplayControl, @GDStyleSheetControl,
+        @GDEditControl, @GDDuplicateControl, @GDPasteInsideControl,
+        @GDViewControl, @GDPrintControl, @GDPageSizeControl,
+        @GDRulerShowControl, @GDRulerTypeControl, @GDGridControl,
+        @GDGuideControl, @GDBitmapFormat, @GDConvertControl,
+        @GDNudgeControl, @GDMoveInsideControl, @GDGroupControl,
+        @GDArcControl, @GDAlignControl, @GDObscure, @GDTransformControl,
+        @GDInstructionControl, @GDLocks, @GDDefaultAttrs, @GDRotateControl,
+        @GDScaleControl, @GDHideShowControl, @GDDraftModeControl,
+        @GDCustomShapeControl, @GDDuplicateMany, @GDDuplicateCustom,
+        @GDSkewControl, @GDAlignGridControl, @GDHandleControl,
+        @GDDepthControl, @GDFlipControl, @GDCreateControl, @GDAreaColor,
+        @GDAreaAttr, @GDBackAttr, @GDBothColor, @GDBackColor,
+        @GDGradStart, @GDGradEnd, @GDGradFill, @GDLineColor, @GDLineAttr,
+        @GDGrObjToolControl, @GDBitmapToolControl, @GDImportControl,
+        @GDExportControl, @GDSplinePoint, @GDSplineOpenClose,
+        @GDSplineSmooth, @GDFontControl, @GDTextStyleControl,
+        @GDSizeControl, @GDCharFG, @GDFontAttr, @GDCharBG, @GDJustControl,
+        @GDParaSpacing, @GDLineSpacing, @GDParaBG, @GDMargins, @GDTabs,
+        @GDDefTabs, @GDBorder, @GDBorderColor, @GDHyphen, @GDTextStyles,
+        @GDSpellControl, @GDSearchControl;
+    ATTR_GEN_INIT_FILE_CATEGORY = "Rettungsplan";
+    ATTR_GEN_APPLICATION_PRINT_CONTROL = @GDPrintControl;
+    ATTR_GEN_HELP_FILE = "Rettungsplan Hilfe";
+}
+
+@visMoniker GTextMoniker = "Rettungsplan";
+
+@end AppResource;
+
+@start ICONRESOURCE, data;
+/* Symbole der Plan-Dokumente im GeoManager */
+@visMoniker GDocMonikerList = list { @GDocLargeIconMoniker,
+                                     @GDocSmallIconMoniker,
+                                     @GDocTinyIconMoniker,
+                                     @GDocMiniIconMoniker };
+@include "gicon.goh"
+@include "glogo.goh"
+@end ICONRESOURCE;
+
+/***********************************************************************
+ *              Hauptfenster
+ ***********************************************************************/
+@start Interface;
+
+@object GenPrimaryClass GDPrimary = {
+    GI_comp = @GDFileMenu, @GDEditControl, @GDViewControl, @GDOptionsMenu,
+              @GPPlanMenu, @GDTransformMenu, @GDArrangeMenu, @GDAttrMenu,
+              @GDTextMenu, @GDDisplayControl,
+              @GDTopBar, @GPPlanBar, @GDMiddle, @GPStatusLine, @GDBottomBar,
+              @GDGrObjToolControl, @GDBitmapToolControl, @GDAboutDialog,
+              @GPFrameDialog, @GPCheckDialog;
+    HINT_PRIMARY_FULL_SCREEN;
+    HINT_CUSTOM_CHILD_SPACING = (SST_PIXELS | 2);
+    ATTR_GEN_HELP_CONTEXT = "TOC";
+}
+/* linke Leiste, Dokumentfenster, rechte Leiste */
+@object GenInteractionClass GDMiddle = {
+    GI_comp = @GDLeftBar, @GDDisplayGroup, @GDRightBar;
+    HINT_ORIENT_CHILDREN_HORIZONTALLY;
+    HINT_EXPAND_WIDTH_TO_FIT_PARENT;
+    HINT_EXPAND_HEIGHT_TO_FIT_PARENT;
+}
+@object GenDisplayGroupClass GDDisplayGroup = {
+    HINT_DEFAULT_FOCUS;
+    HINT_DEFAULT_TARGET;
+    HINT_INITIAL_SIZE = { SST_PCT_OF_FIELD_WIDTH | PCT_70,
+                          SST_PCT_OF_FIELD_HEIGHT | PCT_55, 0 };
+    HINT_DISPLAY_GROUP_FULL_SIZED_IF_TRANSPARENT_DOC_CTRL_MODE;
+}
+
+/* Info-Fenster wie bei Rechner, Klavier und Notensatz */
+@object GenInteractionClass GDAboutDialog = {
+    GI_visMoniker = "Info \237ber Rettungsplan";
+    GI_comp = @GDAbout1, @GDAbout3, @GDAbout2, @GDAboutLogo, @GDAbout4, @GDAbout5,
+              @GDAboutOK;
+    GII_visibility = GIV_DIALOG;
+    GII_attrs = @default | GIA_MODAL | GIA_NOT_USER_INITIATABLE;
+    HINT_CENTER_CHILDREN_HORIZONTALLY;
+}
+@object GenGlyphClass GDAbout1 = { GI_visMoniker = "Rettungsplan"; }
+@object GenGlyphClass GDAbout3 = { GI_visMoniker = "Flucht- und Rettungspl\212ne nach DIN ISO 23601"; }
+@object GenGlyphClass GDAbout2 = { GI_visMoniker = "Version 1.0"; }
+@object GenGlyphClass GDAboutLogo = { GI_visMoniker = list { @MAboutLogo }; }
+@object GenGlyphClass GDAbout4 = { GI_visMoniker = "2026 \251 by M\232llerjaner"; }
+@object GenGlyphClass GDAbout5 = { GI_visMoniker = "Johannes M\232ller, Syhra"; }
+@object GenTriggerClass GDAboutOK = {
+    GI_visMoniker = @VMO_CANCEL, "OK";
+    GI_attrs = @default | GA_SIGNAL_INTERACTION_COMPLETE;
+    HINT_SEEK_REPLY_BAR;
+    HINT_DEFAULT_DEFAULT_ACTION;
+}
+
+@end Interface;
+
+@include "gdraw.goh"
+@include "gplan.goh"
+
+/***********************************************************************
+ *              Dokumentgruppe und Werkzeugkopf (Prozess-Thread)
+ ***********************************************************************/
+@start DocGroupUI;
+
+@object GenDocumentGroupClass GDDocGroup = {
+    GDGI_untitledName = "Neuer Plan";
+    GDGI_genDocument = @GDocTemplate;
+    GDGI_genDisplayGroup = @GDDisplayGroup;
+    GDGI_genDisplay = @GDispTemplate;
+    GDGI_genView = @GMainView;
+    GDGI_documentControl = GDDocControl;
+    GDGI_protocolMajor = PROTO_MAJOR;
+    GDGI_protocolMinor = PROTO_MINOR;
+    GDGI_attrs = @default | GDGA_VM_FILE_CONTAINS_OBJECTS | GDGA_LARGE_CONTENT;
+}
+
+/* verwaltet das aktuelle Werkzeug fuer alle offenen Dokumente */
+@object GHeadClass GDHead = {
+    GH_currentTool = (ClassStruct *)&PointerClass;
+}
+
+@end DocGroupUI;
+
+/***********************************************************************
+ *              Vorlagen, die fuer jedes Dokument verdoppelt werden
+ ***********************************************************************/
+
+/* 1. Dokumentobjekt und Inhalt der beiden Lineale */
+@start DocTempUI;
+
+@object GDocumentClass GDocTemplate = {
+    GI_states = @default & ~GS_USABLE;  /* die Dokumentgruppe schaltet es ein */
+}
+
+@object RulerContentClass GHorizContent = {
+    VI_bounds = { 0, 0, DEF_WIDTH, RULER_SIZE };
+    VI_attrs = @default & ~VA_MANAGED;
+    VI_optFlags = @default & ~(VOF_GEOMETRY_INVALID | VOF_GEO_UPDATE_PATH);
+    VCI_geoAttrs = @default | VCGA_CUSTOM_MANAGE_CHILDREN;
+    VCNI_attrs = VCNA_SAME_HEIGHT_AS_VIEW | VCNA_LARGE_DOCUMENT_MODEL |
+                 VCNA_WINDOW_COORDINATE_MOUSE_EVENTS;
+}
+@object RulerContentClass GVertContent = {
+    VI_bounds = { 0, 0, RULER_SIZE, DEF_HEIGHT };
+    VI_attrs = @default & ~VA_MANAGED;
+    VI_optFlags = @default & ~(VOF_GEOMETRY_INVALID | VOF_GEO_UPDATE_PATH);
+    VCI_geoAttrs = @default | VCGA_CUSTOM_MANAGE_CHILDREN;
+    VCNI_attrs = VCNA_SAME_WIDTH_AS_VIEW | VCNA_LARGE_DOCUMENT_MODEL |
+                 VCNA_WINDOW_COORDINATE_MOUSE_EVENTS;
+}
+
+@end DocTempUI;
+
+/* 2. Fenster mit Linealen und Zeichenblatt (UI-Thread) */
+@start DispTempUI;
+
+@object GDisplayClass GDispTemplate = {
+    GI_states = @default & ~GS_USABLE;  /* wird erst im Fenster eingeschaltet */
+    GI_comp = @GViewGroup;
+    ATTR_GEN_DISPLAY_NOT_MINIMIZABLE;
+    HINT_SIZE_WINDOW_AS_RATIO_OF_PARENT = { SWSS_RATIO | PCT_80,
+                                            SWSS_RATIO | PCT_80 };
+}
+@object GenInteractionClass GViewGroup = {
+    GI_comp = @GTopGroup, @GBottomGroup;
+    HINT_ORIENT_CHILDREN_VERTICALLY;
+    HINT_MINIMIZE_CHILD_SPACING;
+    HINT_EXPAND_WIDTH_TO_FIT_PARENT;
+    HINT_EXPAND_HEIGHT_TO_FIT_PARENT;
+}
+@object GenInteractionClass GTopGroup = {
+    GI_comp = @GCornerView, @GHorizView;
+    HINT_ORIENT_CHILDREN_HORIZONTALLY;
+    HINT_MINIMIZE_CHILD_SPACING;
+    HINT_EXPAND_WIDTH_TO_FIT_PARENT;
+}
+@object GenInteractionClass GBottomGroup = {
+    GI_comp = @GVertView, @GMainView;
+    HINT_ORIENT_CHILDREN_HORIZONTALLY;
+    HINT_MINIMIZE_CHILD_SPACING;
+    HINT_EXPAND_WIDTH_TO_FIT_PARENT;
+    HINT_EXPAND_HEIGHT_TO_FIT_PARENT;
+}
+/* leere Ecke zwischen den Linealen */
+@object GenViewClass GCornerView = {
+    GI_attrs = @default & ~GA_TARGETABLE;
+    GVI_attrs = @default | GVA_SAME_COLOR_AS_PARENT_WIN;
+    GVI_horizAttrs = @default | GVDA_NO_LARGER_THAN_CONTENT;
+    GVI_vertAttrs = @default | GVDA_NO_LARGER_THAN_CONTENT;
+    GVI_docBounds = { 0, 0, RULER_SIZE, RULER_SIZE };
+    HINT_FIXED_SIZE = { SST_PIXELS | RULER_SIZE, SST_PIXELS | RULER_SIZE, 0 };
+}
+@object RulerViewClass GHorizView = {
+    GVI_docBounds = { 0, 0, DEF_WIDTH, RULER_SIZE };
+    GVI_vertLink = @GMainView;
+    HINT_FIXED_SIZE = { 0, SST_PIXELS | RULER_SIZE, 0 };
+}
+@object RulerViewClass GVertView = {
+    GVI_docBounds = { 0, 0, RULER_SIZE, DEF_HEIGHT };
+    GVI_horizLink = @GMainView;
+    RVI_attrs = @default & ~RVA_HORIZONTAL;
+    HINT_FIXED_SIZE = { SST_PIXELS | RULER_SIZE, 0, 0 };
+}
+/* das Blatt selbst */
+@object GenViewClass GMainView = {
+    GI_attrs = @default | GA_TARGETABLE;
+    GVI_attrs = @default | GVA_CONTROLLED | GVA_DRAG_SCROLLING |
+                GVA_WINDOW_COORDINATE_MOUSE_EVENTS | GVA_DONT_SEND_KBD_RELEASES;
+    GVI_horizAttrs = @default | GVDA_SCROLLABLE | GVDA_NO_LARGER_THAN_CONTENT;
+    GVI_vertAttrs = @default | GVDA_SCROLLABLE | GVDA_NO_LARGER_THAN_CONTENT;
+    GVI_increment = { 40, 40 };
+    GVI_docBounds = { 0, 0, DEF_WIDTH, DEF_HEIGHT };
+    GVI_horizLink = @GVertView;
+    GVI_vertLink = @GHorizView;
+    HINT_DEFAULT_TARGET;
+    HINT_DEFAULT_FOCUS;
+}
+
+@end DispTempUI;
+
+/* 3. Zeichenblatt, Attributverwalter und Lineale: stehen in der Datei */
+@start BodyTempUI, notDetachable;
+
+@object GBodyClass GBodyTemplate = {
+    GBI_bounds = { 0, 0, DEF_WIDTH, DEF_HEIGHT };
+    GBI_goam = @GGoamTemplate;
+    GBI_ruler = @GHorizRuler;
+}
+@object GrObjAttributeManagerClass GGoamTemplate = {
+    GOAMI_bodyList = @GGoamBodyList;
+}
+@chunkArray optr GGoamBodyList = { @GBodyTemplate };
+
+/* waagrechtes Lineal: fuehrt Gitter, Hilfslinien und Einheit */
+@object VisRulerClass GHorizRuler = {
+    VI_bounds = { 0, 0, DEF_WIDTH, RULER_SIZE };
+    VI_attrs = @default & ~VA_MANAGED;
+    VI_optFlags = @default & ~(VOF_GEOMETRY_INVALID | VOF_GEO_UPDATE_PATH);
+    VRI_rulerAttrs = VRA_HORIZONTAL | VRA_MASTER | VRA_SHOW_MOUSE |
+                     VRA_SHOW_GUIDES | VRA_SHOW_GRID;
+    VRI_type = VRT_CENTIMETERS;
+    VRI_constrainStrategy = VRCS_SNAP_TO_GUIDES_X | VRCS_SNAP_TO_GUIDES_Y;
+    VRI_grid = { { 0x58b9, 28 }, { 0x58b9, 28 } };      /* 1 cm = 28,3465 Punkt */
+    VRI_slave = @GVertRuler;
+}
+@object VisRulerClass GVertRuler = {
+    VI_bounds = { 0, 0, RULER_SIZE, DEF_HEIGHT };
+    VI_attrs = @default & ~VA_MANAGED;
+    VI_optFlags = @default & ~(VOF_GEOMETRY_INVALID | VOF_GEO_UPDATE_PATH);
+    VRI_rulerAttrs = VRA_SHOW_MOUSE | VRA_SHOW_GUIDES;
+    VRI_type = VRT_CENTIMETERS;
+    VRI_constrainStrategy = VRCS_SNAP_TO_GUIDES_Y;
+}
+
+@end BodyTempUI;
+
+/***********************************************************************
+ *              Programmteile
+ ***********************************************************************/
+@include "gdoc.goh"
+@include "gmath.goh"
+@include "gobj.goh"
+@include "gsym.goh"
+@include "garea.goh"
+@include "gtool.goh"
+@include "gframe.goh"
+@include "gcmd.goh"

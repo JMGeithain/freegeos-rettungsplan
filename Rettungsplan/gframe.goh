@@ -1,0 +1,648 @@
+/***********************************************************************
+ *
+ *  PROJEKT:   Rettungsplan 1.0 fuer FreeGEOS
+ *  DATEI:     gframe.goh  -  Planrahmen, Legende, Pruefung
+ *
+ *  Der Planrahmen besteht aus gewoehnlichen Rechtecken und Texten mit der
+ *  Marke MARK_FRAME, die Legende aus Zeichen und Texten mit MARK_LEGEND.
+ *  Alles laesst sich mit den GeoDraw-Werkzeugen aendern; "Plan
+ *  einrichten" und "Legende aktualisieren" bauen es neu auf.
+ *
+ *  MASSE NACH DIN ISO 23601 (hier umgesetzt)
+ *    Blatt            mindestens DIN A3, fuer einzelne Raeume DIN A4
+ *    Titelzeile       mindestens 7 % der kuerzeren Blattseite hoch
+ *    Titelbuchstaben  mindestens 60 % der Titelzeile
+ *    uebrige Schrift  mindestens 2 mm hoch (8 Punkt)
+ *    Zeichen          mindestens 7 mm
+ *    Uebersichtsplan  hoechstens 10 % der Planflaeche
+ *    Massstab         mindestens 1:250, Einzelraum 1:350
+ *
+ *  SPDX-License-Identifier: Apache-2.0
+ *  2026 (c) Johannes Moeller, Syhra
+ *
+ ***********************************************************************/
+
+#pragma code_seg("FrameCode")
+
+/* Blattformate in Punkten, Reihenfolge wie in GPFFormat */
+static const word paper[4][2] = {
+    { 1191, 842 }, { 842, 1191 }, { 842, 595 }, { 595, 842 }
+};
+
+#define FR_M        20                  /* Abstand vom Blattrand: 7 mm */
+#define SIGN7       20                  /* 7 mm in Punkten, aufgerundet */
+
+/* ein Rechteck in ganzen Punkten */
+typedef struct { sword l, t, r, b; } Box;
+
+/* Aufteilung des Blatts */
+typedef struct {
+    word font;                          /* Schriftgroesse der Regeln */
+    word lead;                          /* Zeilenabstand */
+    Box  head, draw, fire, acc, leg, over, data;
+} Layout;
+
+/***********************************************************************
+ *              MakeLayout
+ ***********************************************************************
+ * ZWECK:       Blatt aufteilen.
+ * PARAMETER:   w, h  Blattgroesse in Punkten
+ *              fo    FO_... : was auf das Blatt soll
+ *              y     bekommt die Aufteilung
+ * VORGEHEN:    Quer:  rechts eine Spalte mit Brandfall, Unfall, Legende.
+ *              Hoch:  dieselben drei Felder nebeneinander unten.
+ *              Fehlt ein Feld, bekommen die anderen seinen Platz.
+ ***********************************************************************/
+static void
+MakeLayout(word w, word h, word fo, Layout *y)
+{
+    word small = (w < h) ? w : h;
+    Boolean big = small > 700;                  /* DIN A3 oder groesser */
+    sword colW, x, t, rules, n;
+
+    y->font = big ? 12 : 9;                     /* mindestens 2 mm hoch */
+    y->lead = big ? 12 : 9;                     /* URW Sans: etwa 0,95 */
+    y->head.l = y->data.l = y->draw.l = FR_M;
+    y->head.t = FR_M;
+    y->head.r = y->data.r = y->draw.r = w - FR_M;
+    y->head.b = FR_M + (sword) ((dword) small * 72 / 1000) + 1;
+    y->data.b = h - FR_M;
+    y->data.t = y->data.b - (big ? 32 : 27);
+    y->draw.t = y->head.b;
+    y->draw.b = y->data.t;
+    rules = 18 * y->lead + 26;                  /* Hoehe der Regelfelder */
+
+    if (fo & (FO_FIRE | FO_ACC | FO_LEGEND)) {
+        if (w > h) {
+            colW = big ? 300 : 218;
+            x = w - FR_M - colW;
+            y->draw.r = y->data.r = x;
+            t = y->head.b;
+            y->fire.l = y->acc.l = y->leg.l = x;
+            y->fire.r = y->acc.r = y->leg.r = w - FR_M;
+            y->fire.t = t;
+            if (fo & FO_FIRE) t += rules - y->lead;
+            y->fire.b = y->acc.t = t;
+            if (fo & FO_ACC) t += rules - 2 * y->lead;
+            y->acc.b = y->leg.t = t;
+            y->leg.b = h - FR_M;
+        } else {
+            n = ((fo & FO_FIRE) != 0) + ((fo & FO_ACC) != 0) + ((fo & FO_LEGEND) != 0);
+            colW = (w - 2 * FR_M) / n;
+            t = y->data.t - rules;
+            y->draw.b = t;
+            y->fire.t = y->acc.t = y->leg.t = t;
+            y->fire.b = y->acc.b = y->leg.b = y->data.t;
+            x = FR_M;
+            y->fire.l = x;
+            if (fo & FO_FIRE) x += colW;
+            y->fire.r = y->acc.l = x;
+            if (fo & FO_ACC) x += colW;
+            y->acc.r = y->leg.l = x;
+            y->leg.r = w - FR_M;
+        }
+    }
+    y->over.r = y->draw.r;
+    y->over.b = y->draw.b;
+    y->over.l = y->over.r - (big ? 240 : 165);
+    y->over.t = y->over.b - (big ? 165 : 112);
+}
+
+/* Blattgroesse und Rahmenschalter des aktiven Plans */
+static word
+ReadFrame(word *w, word *h)
+{
+    GBodyInstance *bi;
+    word fo;
+
+    ObjLockObjBlock(OptrToHandle(gBody));
+    bi = ObjDerefVis(gBody);
+    *w = (word) bi->GBI_bounds.RD_right;
+    *h = (word) bi->GBI_bounds.RD_bottom;
+    fo = bi->GBI_frame;
+    MemUnlock(OptrToHandle(gBody));
+    return fo;
+}
+
+static void
+StoreFrame(word fo, const char *phone)
+{
+    GBodyInstance *bi;
+
+    ObjLockObjBlock(OptrToHandle(gBody));
+    bi = ObjDerefVis(gBody);
+    bi->GBI_frame = fo;
+    strcpy(bi->GBI_phone, phone);
+    ObjMarkDirty(gBody);
+    MemUnlock(OptrToHandle(gBody));
+}
+
+/* Text einer Liste holen, dabei # durch die Notrufnummer ersetzen */
+static void
+RuleText(char *out, optr list, word n, const char *phone)
+{
+    char buf[220], *s;
+
+    PutField(buf, list, n);
+    for (s = buf; *s; s++) {
+        if (*s == '#') out = PutS(out, phone);
+        else *out++ = *s;
+    }
+    *out = 0;
+}
+
+static word
+CountLines(const char *s)
+{
+    word n = 1;
+
+    for (; *s; s++) if (*s == '\r') n++;
+    return n;
+}
+
+/***********************************************************************
+ *              AddRules
+ ***********************************************************************
+ * ZWECK:       Feld "Verhalten im Brandfall" oder "Verhalten bei
+ *              Unfaellen" zeichnen.
+ * PARAMETER:   b      Feld
+ *              y      Aufteilung (Schrift)
+ *              list   Texte: Titel | erste Zeile | Ueberschrift | Regeln
+ *                     | Ueberschrift | Regeln | Ueberschrift | Regeln
+ *              icon   Zeichen neben den drei Abschnitten (NSYM = keins)
+ *              col    Farbe des Titelbalkens
+ *              phone  Notrufnummer
+ ***********************************************************************/
+static void
+AddRules(Box *b, Layout *y, optr list, const word *icon, byte col, const char *phone)
+{
+    char  buf[260];
+    sword t = b->t, tx = b->l + SIGN7 + 14;
+    word  i, h, w = b->r - tx - 4, bar = y->lead + 6;
+    FPt   c;
+
+    AddBox(b->l, t, b->r, b->b, C_WHT, C_BLK, 0x8000, MARK_FRAME, FR_LINE);
+    AddBox(b->l, t, b->r, t + bar, col, C_BLK, 0x8000, MARK_FRAME, FR_LINE);
+    RuleText(buf, list, 0, phone);
+    AddLabel(b->l + 4, t + 1, b->r - b->l - 8, bar - 2, buf, y->font + 1, LB_BOLD, C_WHT,
+             MARK_FRAME, (col == C_SRED) ? FR_FIRE : FR_ACC);
+    t += bar + 3;
+    RuleText(buf, list, 1, phone);
+    AddLabel(tx, t, w, y->lead + 2, buf, y->font, LB_BOLD, C_BLK, MARK_FRAME, FR_LINE);
+    t += y->lead + 3;
+    for (i = 0; i < 3; i++) {
+        RuleText(buf, list, 2 + 2 * i, phone);
+        AddLabel(tx, t, w, y->lead + 2, buf, y->font, LB_BOLD, C_BLK, MARK_FRAME, FR_LINE);
+        if (icon[i] < NSYM) {
+            c.x = MakeWWFixed(b->l + 8 + SIGN7 / 2);
+            c.y = MakeWWFixed(t + 2 + SIGN7 / 2);
+            InsertSign(icon[i], &c, MakeWWFixed(SIGN7), 0, MARK_FRAME, FR_LINE);
+        }
+        t += y->lead;
+        RuleText(buf, list, 3 + 2 * i, phone);
+        h = CountLines(buf) * y->lead;
+        AddLabel(tx, t, w, h + 2, buf, y->font, 0, C_BLK, MARK_FRAME, FR_LINE);
+        t += h + 2;
+    }
+}
+
+/***********************************************************************
+ *              Planangaben
+ ***********************************************************************/
+
+/* Breite der sechs Felder in Prozent */
+static const byte dataW[FR_NDATA] = { 24, 20, 13, 21, 12, 10 };
+
+/* Textobjekt des Rahmens mit dieser Nummer suchen */
+static optr
+FindFrame(word fid)
+{
+    optr o;
+    word id;
+
+    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o))
+        if (MarkOf(o, &id) == MARK_FRAME && id == fid) return o;
+    return NullOptr;
+}
+
+/* Text eines Rahmenfelds lesen; "" wenn es das Feld nicht gibt */
+static void
+ReadFrameText(word fid, char *buf, word max)
+{
+    optr o = FindFrame(fid), ward;
+
+    *buf = 0;
+    if (!o) return;
+    ward = @call o::MSG_GOVG_GET_VIS_WARD_OD();
+    if (@call ward::MSG_VIS_TEXT_GET_TEXT_SIZE() >= max) return;
+    @call ward::MSG_VIS_TEXT_GET_ALL_PTR(buf);
+    if (!strcmp(buf, EMPTY_FIELD)) *buf = 0;
+}
+
+/* Massstab als Text: "1:100" */
+static void
+ScaleText(char *buf)
+{
+    PutN(PutS(buf, "1:"), gScale, 1);
+}
+
+static void
+AddData(Layout *y, char data[FR_NDATA][FIELD_LEN])
+{
+    char  buf[40];
+    word  i, w, total = y->data.r - y->data.l, half = (y->data.b - y->data.t) / 2;
+    sword x = y->data.l;
+
+    for (i = 0; i < FR_NDATA; i++) {
+        w = (i == FR_NDATA - 1) ? (word) (y->data.r - x) : (word) ((dword) total * dataW[i] / 100);
+        AddBox(x, y->data.t, x + w, y->data.b, C_WHT, C_BLK, 0x8000, MARK_FRAME, FR_LINE);
+        PutField(buf, @StrData, i);
+        AddLabel(x + 2, y->data.t + 1, w - 4, half, buf, 8, 0, C_DARK, MARK_FRAME, FR_LINE);
+        AddLabel(x + 2, y->data.t + half, w - 4, half, data[i][0] ? data[i] : EMPTY_FIELD,
+                 y->font, LB_BOLD, C_BLK, MARK_FRAME, FR_DATA + i);
+        x += w;
+    }
+}
+
+/* Massstab in den Planangaben nachfuehren */
+static void
+UpdateScaleField(void)
+{
+    char buf[10];
+    optr o = FindFrame(FR_DATA + FR_SCALE), ward;
+
+    if (!o) return;
+    ScaleText(buf);
+    ward = @call o::MSG_GOVG_GET_VIS_WARD_OD();
+    @call process::MSG_GEN_PROCESS_UNDO_IGNORE_ACTIONS(FALSE);
+    @call ward::MSG_VIS_TEXT_REPLACE_ALL_PTR(buf, 0);
+    @call process::MSG_GEN_PROCESS_UNDO_ACCEPT_ACTIONS();
+}
+
+/***********************************************************************
+ *              ScanPlan
+ ***********************************************************************
+ * ZWECK:       Zaehlen, was auf dem Plan vorkommt (ohne Rahmen).
+ *              Ergebnis in used[], nRoute, nFloor[], minSign, inLegend[].
+ ***********************************************************************/
+static word used[NSYM];                 /* Zeichen und Bauteile */
+static Boolean inLegend[NSYM + 3];      /* steht in der Legende, siehe LG_ */
+static word nRoute, nFloor[2], nThinOut, nThinIn;
+static WWFixedAsDWord minSign;          /* kleinstes Zeichen (Punkte) */
+
+#define LG_ROUTE    (NSYM)              /* Eintraege ohne eigenes Zeichen */
+#define LG_STAIR    (NSYM + 1)
+#define LG_TITLE    (NSYM + 2)
+
+static void
+ScanPlan(void)
+{
+    RectDWFixed r;
+    WWFixedAsDWord a, b, width;
+    optr o;
+    word id, m;
+
+    memset(used, 0, sizeof(used));
+    memset(inLegend, 0, sizeof(inLegend));
+    nRoute = nFloor[0] = nFloor[1] = nThinOut = nThinIn = 0;
+    minSign = MakeWWFixed(1000);
+    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
+        m = MarkOf(o, &id);
+        switch (m) {
+            case MARK_SIGN:
+                @call o::MSG_GO_GET_DWF_PARENT_BOUNDS(&r);
+                a = DWFtoW(r.RDWF_right) - DWFtoW(r.RDWF_left);
+                b = DWFtoW(r.RDWF_bottom) - DWFtoW(r.RDWF_top);
+                if ((sdword) b > (sdword) a) a = b;
+                if ((sdword) a < (sdword) minSign) minSign = a;
+                /* weiter wie bei Bauteilen */
+            case MARK_SYMBOL:
+                if (id < NSYM) used[id]++;
+                break;
+            case MARK_WALL:
+                GetMark(o, &id, &width);
+                if (id >= OUTER_MM && width + 0x800 < LINE_OUTER) nThinOut++;
+                if (id < OUTER_MM && width + 0x800 < LINE_INNER) nThinIn++;
+                break;
+            case MARK_ROUTE:
+                nRoute++;
+                break;
+            case MARK_FLOOR:
+                nFloor[id & 1]++;
+                break;
+            case MARK_LEGEND:
+                if (id < NSYM + 3) inLegend[id] = TRUE;
+                break;
+        }
+    }
+}
+
+/* Name eines Stuecks fuer die Legende: ohne den Zusatz hinter dem Komma */
+static void
+LegendName(char *buf, word id)
+{
+    PutField(buf, @StrSyms, id);
+    for (; *buf; buf++) if (*buf == ',') { *buf = 0; return; }
+}
+
+/* gehoert dieses Stueck in die Legende? Zeichen und Treppen/Aufzuege;
+ * gleichnamige (Notausgang links/rechts) nur einmal */
+static Boolean
+NeedsLegend(word id)
+{
+    word i, first;
+
+    if (!used[id] || (!ISSIGN(id) && (id < SYM_STAIR1 || id > SYM_LIFT))) return FALSE;
+    if (id == SYM_EXIT_R) return !used[SYM_EXIT_L];
+    first = SYM_STAIR1;
+    if (id > first && id < first + 3)
+        for (i = first; i < id; i++) if (used[i]) return FALSE;
+    return TRUE;
+}
+
+/***********************************************************************
+ *              AddLegend
+ ***********************************************************************
+ * ZWECK:       Legende neu aufbauen: jedes Zeichen und jede Farbe, die
+ *              auf dem Plan vorkommt, mit Erklaerung.
+ * PARAMETER:   b, y  Feld und Aufteilung
+ * RUECKGABE:   FALSE, wenn nicht alles hineinpasste
+ * HINWEIS:     ScanPlan() muss vorher gelaufen sein.
+ ***********************************************************************/
+static Boolean
+AddLegend(Box *b, Layout *y)
+{
+    static const FPt ux = { 0x10000, 0 };
+    char  buf[60];
+    word  list[40], n = 0, i, cols, rows, cw, bar = y->lead + 6, id;
+    sword x, t;
+    FPt   c, p, q;
+    Boolean fits = TRUE;
+
+    if (used[SYM_YOU]) list[n++] = SYM_YOU;
+    if (nRoute || nFloor[0]) list[n++] = LG_ROUTE;
+    if (nFloor[1]) list[n++] = LG_STAIR;
+    for (i = 0; i < NSYM && n < 40; i++)
+        if (i != SYM_YOU && NeedsLegend(i)) list[n++] = i;
+
+    AddBox(b->l, b->t, b->r, b->b, C_WHT, C_BLK, 0x8000, MARK_LEGEND, LG_TITLE);
+    AddBox(b->l, b->t, b->r, b->t + bar, C_GRAY, C_BLK, 0x8000, MARK_LEGEND, LG_TITLE);
+    PutField(buf, @StrFrame, 0);
+    AddLabel(b->l + 4, b->t + 1, b->r - b->l - 8, bar - 2, buf, y->font + 1, LB_BOLD, C_BLK,
+             MARK_LEGEND, LG_TITLE);
+
+    rows = (b->b - b->t - bar - 4) / (SIGN7 + 2);
+    cols = (n > rows * 2) ? 3 : (n > rows) ? 2 : 1;
+    if (n > rows * cols) {
+        n = rows * cols;
+        fits = FALSE;
+    }
+    cw = (b->r - b->l - 8) / cols;
+    for (i = 0; i < n; i++) {
+        id = list[i];
+        x = b->l + 6 + (i / rows) * cw;
+        t = b->t + bar + 4 + (i % rows) * (SIGN7 + 2);
+        c.x = MakeWWFixed(x + SIGN7 / 2);
+        c.y = MakeWWFixed(t + SIGN7 / 2);
+        if (id >= NSYM) {
+            /* Farbfeld, beim Fluchtweg mit Pfeil */
+            AddBox(x, t + 2, x + SIGN7, t + SIGN7 - 2, (id == LG_STAIR) ? C_STAIR : C_LGREEN,
+                   C_NONE, 0, MARK_LEGEND, id);
+            if (id == LG_ROUTE) {
+                p = q = c;
+                p.x -= MakeWWFixed(7);
+                q.x += MakeWWFixed(7);
+                ArrowLine(&p, &q, MARK_LEGEND, id);
+                p.x = q.x - MakeWWFixed(4);
+                p.y = c.y - MakeWWFixed(4);
+                ArrowLine(&p, &q, MARK_LEGEND, id);
+                p.y = c.y + MakeWWFixed(4);
+                ArrowLine(&p, &q, MARK_LEGEND, id);
+            }
+            PutField(buf, @StrFrame, (id == LG_STAIR) ? 2 : 1);
+        } else {
+            if (ISSIGN(id)) InsertSign(id, &c, MakeWWFixed(SIGN7), 0, MARK_LEGEND, id);
+            else InsertSymbol((id < SYM_STAIR1 + 3) ? SYM_STAIRL : id, &c, (FPt *) &ux,
+                              MmFromPt(MakeWWFixed(SIGN7 - 3)),
+                              MmFromPt(MakeWWFixed(SIGN7 - 3)), MARK_LEGEND, id);
+            LegendName(buf, id);
+        }
+        AddLabel(x + SIGN7 + 3, t, cw - SIGN7 - 5, SIGN7, buf,
+                 (n > rows || y->font < 12) ? 8 : 10, 0, C_BLK, MARK_LEGEND, LG_TITLE);
+    }
+    return fits;
+}
+
+/* Legende im eingerichteten Plan erneuern; FALSE = kein Legendenfeld */
+static Boolean
+RefreshLegend(void)
+{
+    Layout y;
+    word   w, h, fo = ReadFrame(&w, &h);
+    Boolean fits;
+
+    if (!(fo & FO_LEGEND)) return FALSE;
+    MakeLayout(w, h, fo, &y);
+    ScanPlan();
+    UndoBegin(@UndoLegend);
+    Deselect();
+    if (SelectMarked(MARK_LEGEND, MARK_LEGEND))
+        @call gBody::MSG_GB_DELETE_SELECTED_GROBJS();
+    MakeBegin();
+    fits = AddLegend(&y.leg, &y);
+    MakeEnd();
+    UndoEnd();
+    Deselect();
+    if (!fits) Tell(@StrLegendFull);
+    return TRUE;
+}
+
+/* Mitte der freien Zeichenflaeche */
+static void
+DrawCenter(FPt *c, Layout *y)
+{
+    word w, h, fo = ReadFrame(&w, &h);
+
+    MakeLayout(w, h, fo, y);
+    if (!(fo & FO_ANY)) {                       /* ohne Rahmen: ganzes Blatt */
+        y->draw.l = y->draw.t = 0;
+        y->draw.r = w;
+        y->draw.b = h;
+    }
+    c->x = MakeWWFixed(y->draw.l + y->draw.r) / 2;
+    c->y = MakeWWFixed(y->draw.t + y->draw.b) / 2;
+}
+
+/***********************************************************************
+ *              CenterPlan
+ ***********************************************************************
+ * ZWECK:       Zeichnung in die Mitte der Zeichenflaeche schieben.
+ * PARAMETER:   always  FALSE: nur, wenn sie ueber die Flaeche hinausragt
+ ***********************************************************************/
+static void
+CenterPlan(Boolean always)
+{
+    Layout y;
+    FPt    lo, hi, c;
+    WWFixedAsDWord dx, dy;
+
+    if (!PlanBounds(&lo, &hi)) return;
+    DrawCenter(&c, &y);
+    if (!always &&
+        (sdword) lo.x >= (sdword) MakeWWFixed(y.draw.l) &&
+        (sdword) lo.y >= (sdword) MakeWWFixed(y.draw.t) &&
+        (sdword) hi.x <= (sdword) MakeWWFixed(y.draw.r) &&
+        (sdword) hi.y <= (sdword) MakeWWFixed(y.draw.b)) return;
+    dx = c.x - (lo.x + (sdword) (hi.x - lo.x) / 2);
+    dy = c.y - (lo.y + (sdword) (hi.y - lo.y) / 2);
+    @call process::MSG_GEN_PROCESS_UNDO_IGNORE_ACTIONS(FALSE);
+    MovePlan(dx, dy);
+    @call process::MSG_GEN_PROCESS_UNDO_ACCEPT_ACTIONS();
+}
+
+/***********************************************************************
+ *              SetupFrame
+ ***********************************************************************
+ * ZWECK:       Blatt einrichten: Format, Titelzeile, Verhaltensregeln,
+ *              Legende, Uebersichtsplan und Planangaben.
+ * PARAMETER:   fmt    Nummer in paper[]
+ *              fo     FO_...
+ *              title  Ueberschrift
+ *              phone  Notrufnummer
+ *              data   die Planangaben
+ ***********************************************************************/
+static void
+SetupFrame(word fmt, word fo, char *title, char *phone, char data[FR_NDATA][FIELD_LEN])
+{
+    static const word fireIcon[3] = { SYM_ALARM, SYM_EXIT_R, SYM_EXTING };
+    static const word accIcon[3] = { SYM_PHONE, SYM_AID, NSYM };
+    char   buf[60];
+    Layout y;
+    word   w = paper[fmt][0], h = paper[fmt][1], hh, size, n, oldW, oldH;
+
+    ReadFrame(&oldW, &oldH);
+    /* alten Rahmen entfernen, Format umstellen */
+    @call process::MSG_GEN_PROCESS_UNDO_FLUSH_ACTIONS();
+    @call process::MSG_GEN_PROCESS_UNDO_IGNORE_ACTIONS(FALSE);
+    @call gBody::MSG_GB_REMOVE_ALL_GROBJS_FROM_SELECTION_LIST();
+    if (SelectMarked(MARK_FRAME, MARK_LEGEND))
+        @call gBody::MSG_GB_DELETE_SELECTED_GROBJS();
+    SetPaper(w, h);
+    StoreFrame(fo | FO_ANY, phone);
+    MakeLayout(w, h, fo, &y);
+
+    /* Titelzeile: Buchstaben mindestens 60 % ihrer Hoehe. Grossbuchstaben
+     * sind etwa 0,71 der Schriftgroesse hoch. */
+    hh = y.head.b - y.head.t;
+    size = (word) ((dword) hh * 62 / 71) + 1;
+    n = strlen(title);
+    AddBox(y.head.l, y.head.t, y.head.r, h - FR_M, C_NONE, C_SGREEN, 0x18000, MARK_FRAME, FR_LINE);
+    AddBox(y.head.l, y.head.t, y.head.r, y.head.b, C_SGREEN, C_SGREEN, 0x8000, MARK_FRAME, FR_LINE);
+    AddLabel(y.head.l + 4, y.head.t + ((sword) hh - (sword) (size + size / 5)) / 2 + 4, y.head.r - y.head.l - 8,
+             size + size / 5, title, size, LB_CENTER | (n < 26 ? LB_BOLD : 0), C_WHT,
+             MARK_FRAME, FR_TITLE);
+
+    if (fo & FO_FIRE) AddRules(&y.fire, &y, @StrFire, fireIcon, C_SRED, phone);
+    if (fo & FO_ACC) AddRules(&y.acc, &y, @StrAccident, accIcon, C_SGREEN, phone);
+    if (fo & FO_LEGEND) {
+        ScanPlan();
+        AddLegend(&y.leg, &y);
+    }
+    if (fo & FO_OVER) {
+        AddBox(y.over.l, y.over.t, y.over.r, y.over.b, C_NONE, C_BLK, 0x8000, MARK_FRAME, FR_OVER);
+        PutField(buf, @StrFrame, 3);
+        AddLabel(y.over.l + 3, y.over.t + 1, y.over.r - y.over.l - 6, 12, buf, 8, LB_BOLD, C_BLK,
+                 MARK_FRAME, FR_LINE);
+    }
+    AddData(&y, data);
+    @call gBody::MSG_GB_REMOVE_ALL_GROBJS_FROM_SELECTION_LIST();
+    @call process::MSG_GEN_PROCESS_UNDO_ACCEPT_ACTIONS();
+    CenterPlan(w != oldW || h != oldH);         /* neues Format: in die Mitte */
+    haveLast = haveRoute = FALSE;
+}
+
+/***********************************************************************
+ *              CheckPlan
+ ***********************************************************************
+ * ZWECK:       Plan mit den Vorgaben von DIN ISO 23601 und ASR A1.3
+ *              vergleichen, soweit ein Programm das kann.
+ * PARAMETER:   out   Puffer (CHECK_MAX Bytes) fuer den Bericht
+ ***********************************************************************/
+#define CR_OK       0                   /* erfuellt */
+#define CR_BAD      1                   /* fehlt oder verstoesst */
+#define CR_NOTE     2                   /* bitte selbst pruefen */
+
+static word nBad, nNote;
+
+static char *
+Check(char *p, word level, word text)
+{
+    if (level == CR_BAD) nBad++;
+    if (level == CR_NOTE) nNote++;
+    p = PutField(p, @StrLevel, level);
+    p = PutField(p, @StrCheck, text);
+    return PutS(p, "\r");
+}
+
+static void
+CheckPlan(char *out)
+{
+    char  buf[FIELD_LEN + 1], *p = out;
+    word  w, h, fo, small, i, missing = 0;
+
+    nBad = nNote = 0;
+    fo = ReadFrame(&w, &h);
+    small = (w < h) ? w : h;
+    ScanPlan();
+    CollectWalls();
+
+    /* Rahmen */
+    p = Check(p, FindFrame(FR_TITLE) ? CR_OK : CR_BAD, 0);
+    p = Check(p, FindFrame(FR_FIRE) ? CR_OK : CR_BAD, 1);
+    p = Check(p, FindFrame(FR_ACC) ? CR_OK : CR_BAD, 2);
+    for (i = 0; i < FR_NDATA; i++) {
+        ReadFrameText(FR_DATA + i, buf, FIELD_LEN);
+        if (!*buf) missing++;
+    }
+    p = Check(p, missing ? CR_BAD : CR_OK, 3);
+    /* 5 % Toleranz: A3 ist 842 x 1191, A4 ist 595 x 842 Punkte gross */
+    p = Check(p, (small >= 800) ? CR_OK : (small >= 565) ? CR_NOTE : CR_BAD,
+              (small >= 800) ? 4 : 5);
+    p = Check(p, (gScale <= 250) ? CR_OK : (gScale <= 350) ? CR_NOTE : CR_BAD,
+              (gScale <= 250) ? 6 : 7);
+
+    /* Grundriss und Fluchtweg */
+    p = Check(p, nWalls ? CR_OK : CR_BAD, 8);
+    if (nWalls) p = Check(p, (nThinOut || nThinIn) ? CR_BAD : CR_OK, 9);
+    p = Check(p, (used[SYM_YOU] == 1) ? CR_OK : CR_BAD, 10);
+    p = Check(p, (nRoute || nFloor[0]) ? CR_OK : CR_BAD, 11);
+    p = Check(p, (used[SYM_EXIT_L] || used[SYM_EXIT_R]) ? CR_OK : CR_BAD, 12);
+
+    /* Einrichtungen: nur vorgeschrieben, wo es sie gibt */
+    p = Check(p, used[SYM_ASSEMBLY] ? CR_OK : CR_NOTE, 13);
+    p = Check(p, used[SYM_AID] ? CR_OK : CR_NOTE, 14);
+    p = Check(p, used[SYM_EXTING] ? CR_OK : CR_NOTE, 15);
+    p = Check(p, (used[SYM_ALARM] || used[SYM_ALPHONE]) ? CR_OK : CR_NOTE, 16);
+    if (used[SYM_LIFT] && !used[SYM_LIFT_NO]) p = Check(p, CR_NOTE, 17);
+    p = Check(p, (minSign + 0x4000 >= PT_PER_MM * SIGN_MIN) ? CR_OK : CR_BAD, 18);
+
+    /* Legende: alles erklaert, nichts ueberzaehlig? */
+    missing = !inLegend[LG_TITLE];
+    for (i = 0; i < NSYM; i++) if (!NeedsLegend(i) != !inLegend[i]) missing++;
+    if (!(nRoute || nFloor[0]) != !inLegend[LG_ROUTE]) missing++;
+    if (!nFloor[1] != !inLegend[LG_STAIR]) missing++;
+    p = Check(p, missing ? CR_BAD : CR_OK, 19);
+
+    /* was nur ein Mensch beurteilen kann */
+    p = Check(p, CR_NOTE, (fo & FO_OVER) ? 20 : 21);
+    p = Check(p, CR_NOTE, 22);
+    p = Check(p, CR_NOTE, 23);
+
+    p = PutS(p, "\r");
+    p = PutN(p, nBad, 1);
+    p = PutField(p, @StrLevel, 3);
+    p = PutN(p, nNote, 1);
+    p = PutField(p, @StrLevel, 4);
+}
+
+#pragma code_seg()

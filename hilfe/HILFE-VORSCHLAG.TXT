@@ -1,0 +1,79 @@
+RETTUNGSPLAN HILFE - VORSCHLAG
+==============================
+
+In GeoWrite schreiben und zur FreeGEOS-Hilfe "Rettungsplan Hilfe"
+umwandeln (USERDATA\HELP). Kontext der ersten Seite: TOC. Das Programm
+ruft TOC auf (Hilfeknopf im Hauptfenster). Verweise "(Seite ...)" werden
+Hyperlinks.
+
+--------------------------------------------------------------------
+Seite TOC: Rettungsplan
+--------------------------------------------------------------------
+Mit Rettungsplan zeichnen Sie Flucht- und Rettungspläne.
+
+  - Plan einrichten (Seite RAHMEN)
+  - Grundriss zeichnen (Seite GRUNDRISS)
+  - Fluchtwege und Fluchtflächen (Seite FLUCHTWEG)
+  - Zeichen, Bauteile, Standort (Seite ZEICHEN)
+  - Legende und Prüfung (Seite PRUEFEN)
+  - Drehen, Maßstab, Drucken (Seite AUSGABE)
+  - Zeichnen wie in GeoDraw (Seite ZEICHNEN)
+
+--------------------------------------------------------------------
+Seite RAHMEN: Plan einrichten
+--------------------------------------------------------------------
+"Einrichten..." öffnet den Dialog. Wählen Sie das Blatt: DIN A3, für
+einzelne Räume auch DIN A4. Kreuzen Sie an, was auf dem Plan stehen soll,
+und füllen Sie die Angaben aus. Die Notrufnummer erscheint in den
+Verhaltensregeln. Sie können den Dialog jederzeit wieder aufrufen: der
+Rahmen wird ersetzt, die Zeichnung bleibt. Die Regeltexte ändern Sie mit
+dem Text-Werkzeug.
+
+--------------------------------------------------------------------
+Seite GRUNDRISS: Grundriss zeichnen
+--------------------------------------------------------------------
+Mit Raum ziehen Sie vier Wände auf einmal, mit Wand einzelne Wände. Enden
+rasten an Wänden ein. Türen und Fenster klicken Sie auf eine Wand. Für
+schräge Wände schalten Sie unter Plan/Vorgaben "Nur rechtwinklig
+zeichnen" aus. Genaue Maße: "Raum nach Maß" und "Wand nach Maß". Mit
+Raumname beschriften Sie einen Raum.
+
+--------------------------------------------------------------------
+Seite FLUCHTWEG: Fluchtwege und Fluchtflächen
+--------------------------------------------------------------------
+Fluchtfläche: Klicken Sie in einen geschlossenen Flur (hellgrün) oder
+Treppenraum (grün, unter "Fläche" wählen). Fluchtweg: Ziehen Sie in
+Fluchtrichtung. Das nächste Stück schließt am Ende an.
+
+--------------------------------------------------------------------
+Seite ZEICHEN: Zeichen, Bauteile, Standort
+--------------------------------------------------------------------
+"Zeichen..." öffnet die Auswahl. Wählen Sie Gruppe und Zeichen und klicken
+Sie in den Plan. Zeichen haben eine feste Größe auf dem Papier, mindestens
+7 mm; Bauteile haben wirkliche Maße. "Drehung" wirkt auf Pfeile und
+Bauteile. Der Standort ist der Ort, an dem der Plan hängt; ein neuer
+ersetzt den alten.
+
+--------------------------------------------------------------------
+Seite PRUEFEN: Legende und Prüfung
+--------------------------------------------------------------------
+"Legende aktualisieren" trägt alle Zeichen und Farben ein, die auf dem
+Plan vorkommen. "Plan prüfen" vergleicht den Plan mit formalen Vorgaben.
+FEHLT: bitte ergänzen. Hinweis: bitte selbst beurteilen. Vor dem Aushang
+muss eine fachkundige Person den Plan vor Ort prüfen.
+
+--------------------------------------------------------------------
+Seite AUSGABE: Drehen, Maßstab, Drucken
+--------------------------------------------------------------------
+Was am Aushangort links liegt, muss auch im Plan links liegen. "Plan
+drehen" dreht die Zeichnung um 90 Grad; Zeichen und Texte bleiben
+aufrecht. Prüfen Sie danach die Richtung der Notausgangszeichen. Beim
+Wechsel des Maßstabs fragt das Programm, ob es umrechnen soll. Für A3
+wählen Sie im Druckdialog unter Optionen das passende Papier.
+
+--------------------------------------------------------------------
+Seite ZEICHNEN: Zeichnen wie in GeoDraw
+--------------------------------------------------------------------
+Alle übrigen Werkzeuge und Menüs arbeiten wie in GeoDraw. Sie wirken auch
+auf Wände, Fluchtwege und Zeichen. Den Lageplan im Feld Übersichtsplan
+zeichnen Sie mit diesen Werkzeugen.

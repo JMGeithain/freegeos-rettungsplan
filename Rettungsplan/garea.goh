@@ -1,0 +1,539 @@
+/***********************************************************************
+ *
+ *  PROJEKT:   Rettungsplan 1.0 fuer FreeGEOS
+ *  DATEI:     garea.goh  -  Raeume: Flaeche, Name, gruene Flucht-
+ *                           flaeche; ganzen Plan umrechnen, drehen,
+ *                           verschieben
+ *
+ *  SPDX-License-Identifier: Apache-2.0
+ *  2026 (c) Johannes Moeller, Syhra
+ *
+ ***********************************************************************/
+
+#pragma code_seg("AreaCode")
+
+/* ---- Netz fuer die Flaechenberechnung ---- */
+#define MAXCUT      170         /* Schnittlinien je Richtung */
+#define FINE_CUTS   90          /* zusaetzliche Linien bei schraegen Waenden */
+#define CE_FREE     0
+#define CE_WALL     1
+#define CE_ROOM     2
+#define CE_DONE     3           /* schon gruen angelegt */
+
+#define RA_OK       0           /* Ergebnis von RoomArea */
+#define RA_WALL     1           /* Klick auf eine Wand */
+#define RA_OPEN     2           /* Raum nicht geschlossen */
+
+static WWFixedAsDWord cutX[MAXCUT], cutY[MAXCUT];
+static word nCutX, nCutY;
+
+/* Schnittlinie sortiert einfuegen; fast gleiche nur einmal */
+static void _near
+AddCut(WWFixedAsDWord *c, word *n, WWFixedAsDWord v)
+{
+    word i, k;
+
+    for (i = 0; i < *n && (sdword) c[i] < (sdword) v; i++) ;
+    if (i < *n && (sdword) (c[i] - v) < 0x200) return;
+    if (i > 0 && (sdword) (v - c[i - 1]) < 0x200) return;
+    if (*n >= MAXCUT) return;
+    for (k = *n; k > i; k--) c[k] = c[k - 1];
+    c[i] = v;
+    (*n)++;
+}
+
+static Boolean _near
+IsOrtho(Wall *w)
+{
+    return AbsW(w->a.x - w->b.x) < 0x1000 || AbsW(w->a.y - w->b.y) < 0x1000;
+}
+
+/* liegt der Punkt in der Wand (samt Ueberstand der eckigen Enden)? */
+static Boolean _near
+InWall(Wall *w, WWFixedAsDWord x, WWFixedAsDWord y)
+{
+    FPt d, n;
+    WWFixedAsDWord half = w->th / 2, t;
+
+    /* schneller Test mit dem umschliessenden Rechteck */
+    d.x = x - w->a.x;
+    d.y = y - w->a.y;
+    if (AbsW(d.x) > w->len + w->th || AbsW(d.y) > w->len + w->th) return FALSE;
+    t = Dot(&d, &w->u);
+    if ((sdword) t < -(sdword) half || (sdword) t > (sdword) (w->len + half)) return FALSE;
+    n.x = -(sdword) w->u.y;
+    n.y = w->u.x;
+    return AbsW(Dot(&d, &n)) <= half;
+}
+
+/***********************************************************************
+ *              SelectOldLabels
+ ***********************************************************************
+ * ZWECK:       Raumbeschriftungen markieren, die im eben berechneten Raum
+ *              stehen (oder inzwischen auf einer Wand, weil der Raum
+ *              geteilt wurde). Das Werkzeug ersetzt sie dann.
+ * PARAMETER:   cell  Netz aus RoomArea
+ *              w     Felder je Zeile
+ ***********************************************************************/
+static void
+SelectOldLabels(byte *cell, word w)
+{
+    PointDWFixed c;
+    WWFixedAsDWord x, y, width;
+    word id, cx, cy;
+    byte v;
+    optr o;
+
+    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
+        if (GetMark(o, &id, &width) != MARK_ROOM) continue;
+        @call o::MSG_GO_GET_CENTER(&c);
+        x = ((dword) c.PDF_x.DWF_int << 16) | c.PDF_x.DWF_frac;
+        y = ((dword) c.PDF_y.DWF_int << 16) | c.PDF_y.DWF_frac;
+        for (cx = 0; cx < nCutX && (sdword) cutX[cx] <= (sdword) x; cx++) ;
+        for (cy = 0; cy < nCutY && (sdword) cutY[cy] <= (sdword) y; cy++) ;
+        if (cx == 0 || cy == 0 || cx == nCutX || cy == nCutY) continue;
+        v = cell[(cy - 1) * w + cx - 1];
+        if (v == CE_ROOM || v == CE_WALL)
+            @call o::MSG_GO_BECOME_SELECTED(HUM_MANUAL);
+    }
+}
+
+/***********************************************************************
+ *              AddFloor
+ ***********************************************************************
+ * ZWECK:       Den eben berechneten Raum als Fluchtflaeche anlegen: ein
+ *              hellgruenes Objekt ganz hinten auf dem Blatt.
+ * PARAMETER:   cell   Netz aus RoomArea, Raum = CE_ROOM
+ *              w, n   Felder je Zeile, Zeilen
+ *              slant  es gibt schraege Waende
+ * VORGEHEN:    Zusammenhaengende Felder werden zu moeglichst grossen
+ *              Rechtecken vereinigt und in eine Grafikfolge gezeichnet
+ *              (Einheit 1/16 Punkt). Jedes Rechteck reicht ein wenig unter
+ *              die Waende, die davor liegen; so bleibt kein Spalt.
+ ***********************************************************************/
+#define FL_UNIT     16                  /* Einheiten je Punkt */
+
+static sword _near
+FlUnit(WWFixedAsDWord v)
+{
+    return (sword) (((sdword) v + 0x800) >> 12);
+}
+
+static void
+AddFloor(byte *cell, word w, word n, Boolean slant)
+{
+    GStateHandle  gs;
+    VMBlockHandle vm;
+    WWFixedAsDWord x0 = 0x7fffffff, y0 = 0x7fffffff, x1 = 0, y1 = 0;
+    word  x, y, e, d, i, id, col = floorKind ? C_STAIR : C_LGREEN;
+    sword grow = slant ? 3 * FL_UNIT : FL_UNIT;
+    FPt   c, q;
+    optr  o;
+
+    for (y = 0; y < n; y++)
+        for (x = 0; x < w; x++) {
+            if (cell[y * w + x] != CE_ROOM) continue;
+            if ((sdword) cutX[x] < (sdword) x0) x0 = cutX[x];
+            if ((sdword) cutY[y] < (sdword) y0) y0 = cutY[y];
+            if ((sdword) cutX[x + 1] > (sdword) x1) x1 = cutX[x + 1];
+            if ((sdword) cutY[y + 1] > (sdword) y1) y1 = cutY[y + 1];
+        }
+    gs = GrCreateGString(BodyFile(), GST_VMEM, &vm);
+    GrSetAreaMaskSys(gs, SDM_100);              /* siehe DrawSign() */
+    GrSetAreaColor(gs, CF_RGB, rgb[col][0], rgb[col][1], rgb[col][2]);
+    for (y = 0; y < n; y++) {
+        for (x = 0; x < w; x++) {
+            if (cell[y * w + x] != CE_ROOM) continue;
+            for (e = x + 1; e < w && cell[y * w + e] == CE_ROOM; e++) ;
+            /* so weit nach unten, wie dieselben Felder frei sind */
+            for (d = y + 1; d < n; d++) {
+                for (i = x; i < e && cell[d * w + i] == CE_ROOM; i++) ;
+                if (i < e) break;
+            }
+            GrFillRect(gs, FlUnit(cutX[x] - x0) - grow, FlUnit(cutY[y] - y0) - grow,
+                       FlUnit(cutX[e] - x0) + grow, FlUnit(cutY[d] - y0) + grow);
+            for (; d-- > y; )
+                for (i = x; i < e; i++) cell[d * w + i] = CE_DONE;
+        }
+    }
+    GrEndGString(gs);
+    GrDestroyGString(gs, 0, GSKT_LEAVE_DATA);
+    c.x = x0 + (sdword) (x1 - x0) / 2;
+    c.y = y0 + (sdword) (y1 - y0) / 2;
+
+    UndoBegin(@UndoFloor);
+    Deselect();
+    /* liegt hier schon eine Flaeche, wird sie ersetzt */
+    for (o = FirstChild(gBody, FALSE), i = 0; o; o = NextChild(o)) {
+        if (MarkOf(o, &id) != MARK_FLOOR) continue;
+        GetCenter(o, &q);
+        if (AbsW(q.x - c.x) > 0x20000 || AbsW(q.y - c.y) > 0x20000) continue;
+        @call o::MSG_GO_BECOME_SELECTED(HUM_MANUAL);
+        i++;
+    }
+    if (i) @call gBody::MSG_GB_DELETE_SELECTED_GROBJS();
+    MakeBegin();
+    AddGString(vm, &c, 0x10000 / FL_UNIT, 0, MARK_FLOOR, floorKind);
+    MakeEnd();
+    LowerSelected();
+    UndoEnd();
+}
+
+/***********************************************************************
+ *              RoomArea
+ ***********************************************************************
+ * ZWECK:       Flaeche des Raums berechnen, in dem der Punkt p liegt.
+ * PARAMETER:   p     Punkt auf dem Blatt
+ *              area  bekommt die Flaeche in cm2
+ *              floor TRUE: den Raum gleich gruen anlegen (Fluchtflaeche)
+ * RUECKGABE:   RA_OK, RA_WALL oder RA_OPEN
+ * VORGEHEN:    1. Alle Wandkanten geben waagrechte und senkrechte
+ *                 Schnittlinien; dazwischen entsteht ein Netz aus
+ *                 Rechtecken, die ganz Wand oder ganz frei sind. Bei
+ *                 rechtwinkligen Waenden ist das Ergebnis genau, auch
+ *                 fuer L-, T- und U-foermige Raeume.
+ *              2. Gibt es schraege Waende, kommt ein feines Netz dazu;
+ *                 dann ist das Ergebnis eine gute Naeherung.
+ *              3. Vom angeklickten Feld aus breitet sich "Raum" auf die
+ *                 freien Nachbarn aus. Erreicht er den Rand des Netzes,
+ *                 ist der Raum nicht geschlossen.
+ *              Tueren und Fenster liegen auf den Waenden und oeffnen den
+ *              Raum darum nicht.
+ *              Bei Erfolg sind alte Beschriftungen des Raums markiert.
+ ***********************************************************************/
+static word
+RoomArea(FPt *p, dword *area, Boolean floor)
+{
+    word i, x, y, w, n, cx = 0, cy = 0, res = RA_OK;
+    Boolean slant = FALSE, more;
+    WWFixedAsDWord h, mx, my;
+    MemHandle mh;
+    byte *cell, *c;
+    dword rowMm, hMm;
+
+    nCutX = nCutY = 0;
+    for (i = 0; i < nWalls; i++) {
+        h = walls[i].th / 2;
+        if (!IsOrtho(&walls[i])) slant = TRUE;
+        /* Kanten samt Ueberstand; bei schraegen Waenden der Umriss */
+        AddCut(cutX, &nCutX, ((sdword) walls[i].a.x < (sdword) walls[i].b.x ? walls[i].a.x : walls[i].b.x) - h);
+        AddCut(cutX, &nCutX, ((sdword) walls[i].a.x > (sdword) walls[i].b.x ? walls[i].a.x : walls[i].b.x) + h);
+        AddCut(cutY, &nCutY, ((sdword) walls[i].a.y < (sdword) walls[i].b.y ? walls[i].a.y : walls[i].b.y) - h);
+        AddCut(cutY, &nCutY, ((sdword) walls[i].a.y > (sdword) walls[i].b.y ? walls[i].a.y : walls[i].b.y) + h);
+        if (IsOrtho(&walls[i])) continue;
+    }
+    if (nCutX < 3 || nCutY < 3) return RA_OPEN;
+    /* ein Streifen rundherum, an dem "offen" erkannt wird */
+    AddCut(cutX, &nCutX, cutX[0] - 0x20000);
+    AddCut(cutX, &nCutX, cutX[nCutX - 1] + 0x20000);
+    AddCut(cutY, &nCutY, cutY[0] - 0x20000);
+    AddCut(cutY, &nCutY, cutY[nCutY - 1] + 0x20000);
+    if (slant) {
+        mx = cutX[0]; h = (cutX[nCutX - 1] - mx) / (FINE_CUTS + 1);
+        for (i = 1; i <= FINE_CUTS; i++) AddCut(cutX, &nCutX, mx + h * i);
+        my = cutY[0]; h = (cutY[nCutY - 1] - my) / (FINE_CUTS + 1);
+        for (i = 1; i <= FINE_CUTS; i++) AddCut(cutY, &nCutY, my + h * i);
+    }
+    if ((sdword) p->x <= (sdword) cutX[0] || (sdword) p->x >= (sdword) cutX[nCutX - 1] ||
+        (sdword) p->y <= (sdword) cutY[0] || (sdword) p->y >= (sdword) cutY[nCutY - 1])
+        return RA_OPEN;
+
+    w = nCutX - 1;                              /* Felder je Zeile */
+    n = nCutY - 1;                              /* Zeilen */
+    mh = MemAlloc(w * n, HF_SWAPABLE, HAF_LOCK | HAF_ZERO_INIT);
+    cell = MemDeref(mh);
+
+    /* Felder unter Waenden kennzeichnen (Pruefpunkt: Feldmitte) */
+    for (y = 0, c = cell; y < n; y++) {
+        my = (sdword) cutY[y] + (sdword) (cutY[y + 1] - cutY[y]) / 2;
+        for (x = 0; x < w; x++, c++) {
+            mx = (sdword) cutX[x] + (sdword) (cutX[x + 1] - cutX[x]) / 2;
+            for (i = 0; i < nWalls; i++)
+                if (InWall(&walls[i], mx, my)) { *c = CE_WALL; break; }
+        }
+    }
+    while ((sdword) cutX[cx + 1] < (sdword) p->x) cx++;
+    while ((sdword) cutY[cy + 1] < (sdword) p->y) cy++;
+    c = cell + cy * w + cx;
+    if (*c == CE_WALL) {
+        res = RA_WALL;
+    } else {
+        /* ausbreiten: abwechselnd vorwaerts und rueckwaerts durch das
+         * Netz, bis sich nichts mehr aendert */
+        *c = CE_ROOM;
+        do {
+            more = FALSE;
+            for (i = 0; i < w * n; i++) {
+                if (cell[i] != CE_FREE) continue;
+                x = i % w;
+                if ((x && cell[i - 1] == CE_ROOM) || (i >= w && cell[i - w] == CE_ROOM))
+                    cell[i] = CE_ROOM, more = TRUE;
+            }
+            for (i = w * n; i-- > 0; ) {
+                if (cell[i] != CE_FREE) continue;
+                x = i % w;
+                if ((x + 1 < w && cell[i + 1] == CE_ROOM) ||
+                    (i + w < w * n && cell[i + w] == CE_ROOM))
+                    cell[i] = CE_ROOM, more = TRUE;
+            }
+        } while (more);
+
+        *area = 0;
+        for (y = 0, c = cell; y < n; y++) {
+            rowMm = 0;                          /* Breite des Raums in dieser Zeile */
+            for (x = 0; x < w; x++, c++) {
+                if (*c != CE_ROOM) continue;
+                if (x == 0 || y == 0 || x == w - 1 || y == n - 1) res = RA_OPEN;
+                rowMm += MmFromPt(cutX[x + 1]) - MmFromPt(cutX[x]);
+            }
+            hMm = MmFromPt(cutY[y + 1]) - MmFromPt(cutY[y]);
+            *area += (rowMm * hMm + 50) / 100;  /* mm2 -> cm2 */
+        }
+    }
+    if (res == RA_OK) {
+        if (floor) AddFloor(cell, w, n, slant);
+        else SelectOldLabels(cell, w);
+    }
+    MemFree(mh);
+    return res;
+}
+
+/***********************************************************************
+ *              AddRoomLabel
+ ***********************************************************************
+ * ZWECK:       Raumname und auf Wunsch die Flaeche in den Raum schreiben.
+ *              Der Text ist ein normales Textobjekt und kann mit dem
+ *              Text-Werkzeug geaendert werden.
+ * PARAMETER:   c     Mitte des Textes
+ *              area  Flaeche in cm2
+ ***********************************************************************/
+static void
+AddRoomLabel(FPt *c, dword area)
+{
+    char buf[60], *p = buf;
+
+    Boolean m2 = !roomName || (area && (opts & OP_ROOMAREA));
+
+    if (roomName) p = PutField(p, @StrRooms, roomName);
+    if (m2) {
+        if (roomName) *p++ = '\r';
+        p = PutM2(p, area);
+        p = PutS(p, " m2");
+    }
+    AddText(c, 90, (roomName && m2) ? 26 : 14, buf, (gScale <= 100) ? 12 : 10, m2, 0, MARK_ROOM);
+}
+
+/***********************************************************************
+ *              Der ganze Plan
+ ***********************************************************************
+ * Umrechnen, Drehen und Verschieben betreffen nur die Zeichnung, nicht
+ * den Planrahmen und die Legende.
+ ***********************************************************************/
+
+static FPt planLo, planHi;               /* Umriss der Waende, siehe PlanBounds */
+static FPt overLo, overHi;               /* Feld "Uebersichtsplan", leer: Lo > Hi */
+
+/* liegt der Punkt im Rechteck? */
+static Boolean _near
+Inside(FPt *p, FPt *lo, FPt *hi)
+{
+    return (sdword) p->x >= (sdword) lo->x && (sdword) p->x <= (sdword) hi->x &&
+           (sdword) p->y >= (sdword) lo->y && (sdword) p->y <= (sdword) hi->y;
+}
+
+/***********************************************************************
+ *              Fixed
+ ***********************************************************************
+ * ZWECK:       Bleibt dieses Objekt stehen, wenn der Plan umgerechnet,
+ *              gedreht oder verschoben wird? Das gilt fuer Rahmen und
+ *              Legende und fuer die Skizze im Feld Uebersichtsplan.
+ *              Zur Skizze zaehlen gewoehnliche GeoDraw-Formen und das
+ *              Zeichen Sammelstelle. Tueren, Fluchtwege und alle anderen
+ *              Zeichen gehoeren immer zum Plan, ebenso alles innerhalb
+ *              der Aussenwaende, auch wenn er in das Feld hineinragt.
+ * PARAMETER:   o     Objekt
+ *              mark  seine Marke, id  Nummer dazu
+ ***********************************************************************/
+static Boolean
+Fixed(optr o, word mark, word id)
+{
+    FPt c;
+
+    if (mark == MARK_FRAME || mark == MARK_LEGEND) return TRUE;
+    if ((sdword) overLo.x > (sdword) overHi.x) return FALSE;
+    if (mark >= MARK_WALL && mark <= MARK_FLOOR &&
+        !(mark == MARK_SIGN && id == SYM_ASSEMBLY)) return FALSE;
+    GetCenter(o, &c);
+    return Inside(&c, &overLo, &overHi) && !Inside(&c, &planLo, &planHi);
+}
+
+/***********************************************************************
+ *              PlanBounds
+ ***********************************************************************
+ * ZWECK:       Umschliessendes Rechteck des Plans: Waende, sonst die
+ *              Mitten aller Objekte.
+ * RUECKGABE:   FALSE, wenn noch nichts gezeichnet ist
+ ***********************************************************************/
+static Boolean
+PlanBounds(FPt *lo, FPt *hi)
+{
+    word i, id, k;
+    FPt  c;
+    optr o;
+    Boolean any = FALSE;
+
+    lo->x = lo->y = 0x7fffffff;
+    hi->x = hi->y = 0x80000000;
+    overLo.x = 1;
+    overHi.x = 0;
+#define GROW(p) \
+    if ((sdword) (p).x < (sdword) lo->x) lo->x = (p).x; \
+    if ((sdword) (p).y < (sdword) lo->y) lo->y = (p).y; \
+    if ((sdword) (p).x > (sdword) hi->x) hi->x = (p).x; \
+    if ((sdword) (p).y > (sdword) hi->y) hi->y = (p).y;
+    CollectWalls();
+    for (i = 0; i < nWalls; i++) {
+        GROW(walls[i].a);
+        GROW(walls[i].b);
+        any = TRUE;
+    }
+    planLo = *lo;
+    planHi = *hi;
+    /* Feld fuer den Uebersichtsplan suchen */
+    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
+        RectDWFixed r;
+
+        if (MarkOf(o, &id) != MARK_FRAME || id != FR_OVER) continue;
+        @call o::MSG_GO_GET_DWF_PARENT_BOUNDS(&r);
+        overLo.x = DWFtoW(r.RDWF_left);
+        overLo.y = DWFtoW(r.RDWF_top);
+        overHi.x = DWFtoW(r.RDWF_right);
+        overHi.y = DWFtoW(r.RDWF_bottom);
+        break;
+    }
+    if (any) return TRUE;
+    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
+        k = MarkOf(o, &id);
+        if (Fixed(o, k, id)) continue;
+        GetCenter(o, &c);
+        GROW(c);
+        any = TRUE;
+    }
+#undef GROW
+    return any;
+}
+
+/* Bleibt dieses Objekt beim Umrechnen gleich gross und beim Drehen
+ * aufrecht? Das gilt fuer Texte und Zeichen, nicht aber fuer Pfeile. */
+static Boolean _near
+StaysUpright(optr o, word m, word id, Boolean turn)
+{
+    if (m == MARK_SIGN) return !(turn && (id == SYM_ARR || id == SYM_ARF));
+    return IsClass(o, (ClassStruct *) &TextGuardianClass);
+}
+
+/***********************************************************************
+ *              RescaleAll
+ ***********************************************************************
+ * ZWECK:       Die vorhandene Zeichnung auf einen neuen Massstab bringen:
+ *              1:100 -> 1:50 macht alles auf dem Blatt doppelt so gross.
+ * PARAMETER:   from, to  alter und neuer Massstab
+ * VORGEHEN:    Abstand jedes Objekts von der Mitte des Plans und seine
+ *              Groesse mal from/to. Waende und Fluchtwege bekommen die neue
+ *              Breite; Zeichen und Texte behalten ihre Groesse.
+ ***********************************************************************/
+static void
+RescaleAll(word from, word to)
+{
+    GrObjAnchoredScaleData sd;
+    WWFixedAsDWord f = GrUDivWWFixed(MakeWWFixed(from), MakeWWFixed(to)), width;
+    WWFixed nw;
+    FPt  lo, hi, c, m;
+    word id, k;
+    optr o, w;
+
+    if (!PlanBounds(&lo, &hi)) return;
+    m.x = lo.x + (sdword) (hi.x - lo.x) / 2;
+    m.y = lo.y + (sdword) (hi.y - lo.y) / 2;
+    Deselect();
+    @call process::MSG_GEN_PROCESS_UNDO_IGNORE_ACTIONS(FALSE);
+    WW(sd.GOASD_scale.GOSD_xScale) = f;
+    WW(sd.GOASD_scale.GOSD_yScale) = f;
+    sd.GOASD_scaleAnchor = HANDLE_CENTER;
+    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
+        k = MarkOf(o, &id);
+        if (Fixed(o, k, id)) continue;
+        GetCenter(o, &c);
+        c.x = m.x + GrMulWWFixed(c.x - m.x, f);
+        c.y = m.y + GrMulWWFixed(c.y - m.y, f);
+        if (!StaysUpright(o, k, id, FALSE)) {
+            if (k == MARK_WALL || k == MARK_ROUTE) {
+                w = (k == MARK_ROUTE) ? FirstChild(o, TRUE) : o;
+                GetMark(w, &id, &width);
+                WW(nw) = GrMulWWFixed(width, f);
+                @call w::MSG_GO_SET_LINE_WIDTH(nw);
+            }
+            @call o::MSG_GO_SCALE(&sd);
+        }
+        SetCenter(o, &c);
+    }
+    @call process::MSG_GEN_PROCESS_UNDO_ACCEPT_ACTIONS();
+}
+
+/* Zeichnung verschieben */
+static void
+MovePlan(WWFixedAsDWord dx, WWFixedAsDWord dy)
+{
+    FPt  c;
+    word id, k;
+    optr o;
+
+    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
+        k = MarkOf(o, &id);
+        if (Fixed(o, k, id)) continue;
+        GetCenter(o, &c);
+        c.x += dx;
+        c.y += dy;
+        SetCenter(o, &c);
+    }
+    haveLast = haveRoute = FALSE;
+}
+
+/***********************************************************************
+ *              RotatePlan
+ ***********************************************************************
+ * ZWECK:       Zeichnung um 90 Grad im Uhrzeigersinn drehen, damit der
+ *              Plan am Aushangort lagerichtig haengt: Was fuer den
+ *              Betrachter links liegt, muss auch im Plan links liegen.
+ *              Zeichen und Texte wandern mit, bleiben aber aufrecht.
+ * PARAMETER:   to  neue Mitte des Plans
+ ***********************************************************************/
+static void
+RotatePlan(FPt *to)
+{
+    FPt  lo, hi, c, m;
+    WWFixedAsDWord dx;
+    word id, k;
+    optr o;
+
+    if (!PlanBounds(&lo, &hi)) return;
+    m.x = lo.x + (sdword) (hi.x - lo.x) / 2;
+    m.y = lo.y + (sdword) (hi.y - lo.y) / 2;
+    Deselect();
+    @call process::MSG_GEN_PROCESS_UNDO_IGNORE_ACTIONS(FALSE);
+    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
+        k = MarkOf(o, &id);
+        if (Fixed(o, k, id)) continue;
+        GetCenter(o, &c);
+        dx = c.x - m.x;
+        c.x = to->x - (c.y - m.y);
+        c.y = to->y + dx;
+        if (!StaysUpright(o, k, id, TRUE))
+            @call o::MSG_GO_ROTATE(MakeWWFixed(270), HANDLE_CENTER);
+        SetCenter(o, &c);
+    }
+    @call process::MSG_GEN_PROCESS_UNDO_ACCEPT_ACTIONS();
+    haveLast = haveRoute = FALSE;
+}
+
+#pragma code_seg()

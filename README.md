@@ -1,0 +1,117 @@
+# Rettungsplan für FreeGEOS
+
+Flucht- und Rettungspläne nach DIN ISO 23601 / ASR A1.3 zeichnen – unter
+FreeGEOS (PC/GEOS). Rettungsplan enthält die Werkzeuge, Menüs und Leisten von
+GeoDraw und dazu das Menü und die Leiste **Plan**.
+
+![Beispielplan](bilder/plan.png)
+
+[Programmfenster](bilder/programm.png) · [Zeichen wählen](bilder/auswahl.png) ·
+[Alle 32 ISO-Zeichen](bilder/zeichen.png) · [Beispielplan als PDF](fertig/Beispielplan.pdf)
+
+> **Wichtig:** Das Programm hilft beim Zeichnen und prüft formale Vorgaben. Ob
+> Fluchtwege, Zeichen und Notrufnummern stimmen, muss vor dem Aushang eine
+> fachkundige Person vor Ort prüfen.
+
+## Installation
+
+`RETTPL.GEO` aus dem Ordner `fertig` in den Ordner `WORLD` der
+FreeGEOS-Installation kopieren, `RETTPLAN.000` (den *Beispielplan*) in den
+Ordner `DOCUMENT`. `RETTPLEC.GEO` ist die Fehlerprüf-Version für das EC-System.
+
+## In sieben Schritten zum Plan
+
+1. **Einrichten …**: Blatt (A3, für Einzelräume A4), Titel und Planangaben.
+2. **Raum**, **Wand**, **Tür**, **Fenster**: Grundriss zeichnen. Außenwände
+   ab 17,5 cm, Innenwände dünner.
+3. **Fluchtfläche**: in Flur oder Treppenraum klicken, er wird grün.
+4. **Fluchtweg**: in Fluchtrichtung ziehen; Pfeile kommen von selbst.
+5. **Zeichen …**: Notausgang, Erste Hilfe, Feuerlöscher … setzen, dann den
+   blauen **Standort**.
+6. *Plan → Legende aktualisieren*: Die Legende zeigt genau das, was auf dem
+   Plan vorkommt.
+7. *Plan → Plan prüfen*, danach drucken.
+
+## Menü und Leiste Plan
+
+| Befehl | Wirkung |
+|---|---|
+| Plan einrichten | Titelzeile, Verhalten im Brandfall und bei Unfällen, Legende, Übersichtsplan, Planangaben |
+| Wand, Raum, Tür, Fenster, Maß | wie in GeoGrundriss; auch *Raum* und *Wand nach Maß* |
+| Raumname | Name aus der Liste, auf Wunsch mit Fläche |
+| Fluchtfläche | geschlossenen Raum hellgrün (Flur) oder grün (Treppenraum) anlegen |
+| Fluchtweg | grünes Band mit Richtungspfeilen, Breite wählbar |
+| Zeichen und Bauteile | 32 Zeichen nach ISO 7010, Richtungspfeile, Treppen, Aufzug, Einrichtung |
+| Standort | blauer Punkt; es gibt immer nur einen |
+| Legende aktualisieren | Legende neu aufbauen |
+| Plan prüfen | Bericht mit OK / FEHLT / Hinweis |
+| Plan drehen | in 90-Grad-Schritten lagerichtig drehen; Zeichen und Texte bleiben aufrecht |
+| Plan zentrieren / ohne Rahmen markieren | Zeichnung ausrichten oder als Ganzes bearbeiten |
+| Maßstab | 1:20 bis 1:350, rechnet auf Wunsch um |
+
+## Umgesetzte Vorgaben
+
+| Vorgabe (DIN ISO 23601) | im Programm |
+|---|---|
+| Blatt mindestens A3, Einzelraum A4 | Auswahl beim Einrichten, Prüfung |
+| Maßstab mindestens 1:250, Einzelraum 1:350 | Prüfung |
+| Titelzeile 7 % der kürzeren Seite, Buchstaben 60 % davon | automatisch |
+| Schrift mindestens 2 mm, Zeichen mindestens 7 mm | Vorgabe, Zeichen werden geprüft |
+| Außenwände 1,6 mm, Innenwände 0,6 mm | beim Zeichnen automatisch, Prüfung |
+| Übersichtsplan höchstens 10 % der Fläche | Feldgröße |
+| Fluchtweg hellgrün, Pfeile sicherheitsgrün, Standort blau | feste Farben |
+
+Grundlage sind die öffentlich zugängliche Vorschau der ISO 23601:2020 und
+Veröffentlichungen zu DIN ISO 23601:2021-11 und ASR A1.3, nicht der vollständige
+Normtext.
+
+**Gut zu wissen**
+
+- Nach dem Umrechnen auf einen kleineren Maßstab können Wände zu dünn sein; die
+  Prüfung meldet das. Besser gleich im endgültigen Maßstab zeichnen.
+- Nach dem Drehen die Richtung der Notausgangszeichen (links/rechts) prüfen.
+- Drehen, Zentrieren, Einrichten und Umrechnen lassen sich nicht mit
+  *Rückgängig* zurücknehmen; viermal drehen ergibt die alte Lage.
+- Im Feld Übersichtsplan bleiben GeoDraw-Formen und das Zeichen Sammelstelle
+  beim Drehen und Umrechnen stehen.
+- Mit schrägen Wänden ist die Raumfläche eine Näherung.
+- Zum Drucken in A3 im Druckdialog unter *Optionen* das Papier „A3“ wählen.
+- Die Regeltexte sind Textobjekte und lassen sich mit dem Text-Werkzeug ändern.
+
+## Was aus GeoDraw dabei ist
+
+Zeiger, Drehen, Zoom, Text, Linie, Rechteck, abgerundetes Rechteck, Ellipse,
+Bogen, Linienzug, Kurve, Bitmap-Werkzeuge; Farben, Raster, Verläufe,
+Linienstärke und Pfeile; Spiegeln, Drehen, Neigen, Größe; Gruppieren,
+Ausrichten, Reihenfolge; Duplizieren, Einfügen in Formen, Form erzeugen;
+Schriften und Absätze; Lineale, Gitter, Hilfslinien; Grafik importieren und
+exportieren; Blattgröße, Drucken. Alle diese Befehle wirken auch auf Wände,
+Fluchtwege und Zeichen. Keine Benutzerebenen, kein Vorlagen-Assistent.
+
+## Technik
+
+- `rettpl.goc` Klassen und Oberfläche, `gdraw.goh` GeoDraw-Teil, `gplan.goh`
+  Menü/Leiste/Dialoge Plan, `gframe.goh` Rahmen, Legende, Prüfung, `gtool.goh`
+  Mauswerkzeuge, `gsym.goh` Zeichen und Bauteile, `gzeich.goh` Polygone der
+  Zeichen, `garea.goh` Räume und ganzer Plan, `gobj.goh` Zeichenobjekte,
+  `gdoc.goh` Dokument und Druck, `gcmd.goh` Befehle, `gmath.goh` Umrechnung.
+- `tools/make_zeichen.py` erzeugt die Zeichen, `tools/make_icon.py` die Symbole,
+  `tools/pruefe_tasten.py` prüft die unterstrichenen Buchstaben der Menüs.
+- Kennung RETP, Dokumente RETD, Hersteller-ID 16506.
+- Ausgangspunkt ist GeoGrundriss 1.0. Die Zeichen stammen aus
+  `@iso-safety-signs/assets` (MIT), siehe `zeichen/QUELLE.md`.
+
+## Bauen
+
+Mit dem FreeGEOS-SDK (bluewaysw/pcgeos, CI-latest) und Open Watcom 2:
+
+```
+cp -r Rettungsplan $LOCAL_ROOT/Appl/Rettungsplan
+cd $LOCAL_ROOT/Appl/Rettungsplan
+mkmf && pmake depend
+pmake rettpl.geo rettplec.geo
+```
+
+---
+
+2026 © Johannes Möller, Syhra · Apache-2.0

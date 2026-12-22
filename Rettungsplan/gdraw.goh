@@ -1,0 +1,749 @@
+/***********************************************************************
+ *
+ *  PROJEKT:   Rettungsplan 1.0 fuer FreeGEOS
+ *  DATEI:     gdraw.goh  -  alles, was GeoDraw kann
+ *
+ *  GeoDraw ist im Kern eine Sammlung von GEOS-Steuerungen (Controllern)
+ *  um die GrObj-Bibliothek: Jede Steuerung bringt ihre Menuepunkte,
+ *  Dialoge und Werkzeugknoepfe selbst mit und schickt ihre Befehle an
+ *  das Zeichenblatt (GrObjBody). Hier stehen dieselben Steuerungen wie
+ *  in Appl/GeoDraw/UI/uiMain.ui, nur in GOC und mit deutschen Namen.
+ *
+ *  Menues:  Datei, Bearbeiten, Ansicht, Optionen, Umformen, Anordnen,
+ *           Attribute, Text, Fenster (Plan steht in gplan.goh)
+ *  Leisten: oben, links, rechts, unten und schwebend - welche Gruppe
+ *           wo steht, stellt der Benutzer mit "Werkzeugleisten
+ *           einrichten" ein (GDToolControl).
+ *
+ *  Die GeoDraw-Benutzerebenen gibt es hier nicht; es ist immer alles
+ *  eingeschaltet (GAI_appLevel = UIIL_ADVANCED in rettpl.goc).
+ *
+ *  SPDX-License-Identifier: Apache-2.0
+ *  2026 (c) Johannes Moeller, Syhra
+ *
+ ***********************************************************************/
+
+/***********************************************************************
+ *              Menue Datei
+ ***********************************************************************/
+@start FileMenuUI;
+
+@object GenInteractionClass GDFileMenu = {
+    GI_comp = @GDDocControl, @GDImpexGroup, @GDPrintGroup, @GDInfoTrigger,
+              @GDExitTrigger;
+    GII_visibility = GIV_POPUP;
+    ATTR_GEN_INTERACTION_GROUP_TYPE = (GIGT_FILE_MENU);
+}
+/* Dokumentsteuerung: Neu, Oeffnen, Speichern, Vorlagen, Startdialog */
+@object GenDocumentControlClass GDDocControl = {
+    GDCI_documentToken = { DOC_TOKEN, MANUF_ID };
+    GDCI_noNameText = "Kein Plan";
+    GDCI_templateDir = "Rettungsplan";
+    GDCI_attrs = @default | GDCA_MULTIPLE_OPEN_FILES;
+    GDCI_features = @default & ~GDCF_NAME_ON_PRIMARY;
+    GDCI_documentGroup = GDDocGroup;
+    GDCI_enableDisableList = GDEnableList;
+    HINT_GEN_CONTROL_MODIFY_INITIAL_UI = { GCUF_USER_TOOLBOX_UI, 0, 0, 0, 0xffff };
+}
+/* nur bedienbar, solange ein Plan offen ist */
+@chunk optr GDEnableList[] = {
+    @GDPrintControl, @GDPageSizeControl, @GDTransformMenu, @GDArrangeMenu,
+    @GDAttrMenu, @GDSearchControl, @GDSpellControl, @GDImpexGroup,
+    @GPPlanMenu, @GPPlanBar
+};
+
+/* Grafik importieren/exportieren (PCX, GIF, JPEG, WMF, EPS ...) */
+@object GenInteractionClass GDImpexGroup = {
+    GI_comp = @GDImportControl, @GDExportControl;
+}
+@object ImportControlClass GDImportControl = {
+    GI_visMoniker = 'i', "Grafik importieren";
+    GII_visibility = GIV_DIALOG;
+    ICI_attrs = @default | ICA_NON_DOCUMENT_IMPORT;
+    ICI_dataClasses = IDC_GRAPHICS;
+    ICI_destination = (TO_APP_TARGET);
+    ICI_message = MSG_GB_IMPORT;
+    ATTR_GEN_CONTROL_PROHIBIT_UI = (IMPORTCF_FILE_MASK);
+    ATTR_GEN_DESTINATION_CLASS = { (ClassStruct *)&GrObjBodyClass };
+}
+@object ExportControlClass GDExportControl = {
+    GI_visMoniker = 'x', "Grafik exportieren";
+    GII_visibility = GIV_DIALOG;
+    ECI_dataClasses = IDC_GRAPHICS;
+    ECI_destination = (TO_APP_TARGET);
+    ECI_message = MSG_GB_EXPORT;
+    ATTR_EXPORT_CONTROL_APP_UI = @GDExportWhat;
+    ATTR_GEN_DESTINATION_CLASS = { (ClassStruct *)&GrObjBodyClass };
+}
+@object GenInteractionClass GDExportWhat = {
+    GI_visMoniker = "Exportieren:";
+    GI_comp = @GDExportList;
+    GI_states = @default & ~GS_USABLE;
+}
+@object GenItemGroupClass GDExportList = {
+    GI_comp = @GDExportAll, @GDExportSel;
+    GIGI_selection = MSG_GB_EXPORT;
+    GIGI_applyMsg = MSG_EXPORT_CONTROL_SET_MSG;
+    GIGI_destination = GDExportControl;
+    HINT_ORIENT_CHILDREN_VERTICALLY;
+}
+@object GenItemClass GDExportAll = {
+    GI_visMoniker = 'G', "Ganzer Plan";
+    GII_identifier = MSG_GB_EXPORT;
+}
+@object GenItemClass GDExportSel = {
+    GI_visMoniker = 'M', "Markierte Objekte";
+    GII_identifier = MSG_GB_EXPORT_SELECTED_GROBJS;
+}
+
+/* Drucken und Seitengroesse */
+@object GenInteractionClass GDPrintGroup = {
+    GI_comp = @GDPrintControl, @GDPageSizeControl;
+}
+@object PrintControlClass GDPrintControl = {
+    PCI_attrs = @default & ~(PCA_TEXT_MODE | PCA_PAGE_CONTROLS);
+    PCI_output = (TO_APP_MODEL);
+    PCI_docNameOutput = @GDDocGroup;
+    HINT_SAME_CATEGORY_AS_PARENT;
+    ATTR_GEN_DESTINATION_CLASS = { (ClassStruct *)&GDocumentClass };
+}
+@object PageSizeControlClass GDPageSizeControl = {
+    GI_visMoniker = 't', "Blattgr\232\247e";
+    GI_attrs = @default | GA_NOTIFY_VISIBILITY;
+    PZCI_attrs = PZCA_ACT_LIKE_GADGET;
+    GCI_output = (TO_APP_MODEL);
+    ATTR_GEN_DESTINATION_CLASS = { (ClassStruct *)&GDocumentClass };
+    ATTR_GEN_CONTROL_REQUIRE_UI = (PSIZECF_MARGINS);
+    HINT_CENTER_CHILDREN_ON_MONIKERS;
+}
+@object GenTriggerClass GDInfoTrigger = {
+    GI_visMoniker = 'f', "Info \237ber Rettungsplan";
+    GTI_destination = @GDAboutDialog;
+    GTI_actionMsg = MSG_GEN_INTERACTION_INITIATE;
+    HINT_TRIGGER_BRINGS_UP_WINDOW;
+}
+@object GenTriggerClass GDExitTrigger = {
+    GTI_destination = @GDPrimary;
+    GTI_actionMsg = MSG_GEN_DISPLAY_CLOSE;
+    ATTR_GEN_TRIGGER_INTERACTION_COMMAND = (IC_EXIT);
+}
+
+@end FileMenuUI;
+
+/***********************************************************************
+ *              Menue Bearbeiten
+ ***********************************************************************/
+@start EditMenuUI;
+
+/* Rueckgaengig, Ausschneiden, Kopieren, Einfuegen, Loeschen, Alles
+ * markieren kommen von der Steuerung, der Rest haengt darunter */
+@object GenEditControlClass GDEditControl = {
+    GII_visibility = GIV_POPUP;
+    ATTR_GEN_CONTROL_APP_UI = @GDEditGroup;
+    ATTR_GEN_INTERACTION_GROUP_TYPE = (GIGT_EDIT_MENU);
+}
+@object GenInteractionClass GDEditGroup = {
+    GI_states = @default & ~GS_USABLE;
+    GI_comp = @GDDuplicateMenu, @GDPasteInsideMenu, @GDHideShowControl,
+              @GDCreateMenu;
+}
+@object GenInteractionClass GDDuplicateMenu = {
+    GI_visMoniker = 'D', "Duplizieren";
+    GI_comp = @GDDuplicateControl, @GDDuplicateMany, @GDDuplicateCustom;
+    GII_visibility = GIV_POPUP;
+    HINT_SAME_CATEGORY_AS_PARENT;
+}
+@object GrObjDuplicateControlClass GDDuplicateControl = {
+    HINT_SAME_CATEGORY_AS_PARENT;
+}
+@object GrObjCustomDuplicateControlClass GDDuplicateMany = {
+    GI_visMoniker = 'M', "Mehrfach duplizieren";
+    GII_visibility = GIV_DIALOG;
+    ATTR_GEN_CONTROL_PROHIBIT_UI = (GOCDCF_SCALE | GOCDCF_SKEW);
+}
+@object GrObjCustomDuplicateControlClass GDDuplicateCustom = {
+    GI_visMoniker = 'V', "Ver\212ndert duplizieren";
+    GII_visibility = GIV_DIALOG;
+}
+@object GenInteractionClass GDPasteInsideMenu = {
+    GI_visMoniker = 'I', "Innen einf\237gen";
+    GI_comp = @GDPasteInsideControl, @GDMoveInsideControl;
+    GII_visibility = GIV_POPUP;
+    HINT_SAME_CATEGORY_AS_PARENT;
+}
+@object GrObjPasteInsideControlClass GDPasteInsideControl = {}
+@object GrObjMoveInsideControlClass GDMoveInsideControl = {
+    GI_visMoniker = 'v', "Inhalt verschieben";
+    GII_visibility = GIV_POPUP;
+}
+@object GrObjHideShowControlClass GDHideShowControl = {
+    GI_visMoniker = 'b', "Verbergen";
+    GII_visibility = GIV_POPUP;
+}
+/* Formen fertig einsetzen: Rechteck, Kreis, Stern, Vieleck ... */
+@object GenInteractionClass GDCreateMenu = {
+    GI_visMoniker = 'r', "Form erzeugen";
+    GI_comp = @GDCreateControl, @GDCustomShapeControl;
+    GII_visibility = GIV_POPUP;
+}
+@object GrObjCreateControlClass GDCreateControl = {
+    GII_visibility = GIV_SUB_GROUP;
+}
+@object GrObjCustomShapeControlClass GDCustomShapeControl = {}
+
+/* Suchen/Ersetzen und Rechtschreibung (Menue Text) */
+@object SearchReplaceControlClass GDSearchControl = {
+    GI_visMoniker = 'u', "Suchen und ersetzen";
+    GII_visibility = GIV_DIALOG;
+    ATTR_SEARCH_CONTROL_SELECTION_TYPE = (SDT_TEXT);
+}
+@object SpellControlClass GDSpellControl = {
+    GI_visMoniker = 'R', "Rechtschreibung";
+    GII_visibility = GIV_DIALOG;
+}
+
+@end EditMenuUI;
+
+/***********************************************************************
+ *              Menues Ansicht und Optionen
+ ***********************************************************************/
+@start OptionsMenuUI;
+
+@object GenViewControlClass GDViewControl = {
+    GII_visibility = GIV_POPUP;
+    GVCI_minZoom = 12;
+    GVCI_maxZoom = 800;
+    ATTR_GEN_INTERACTION_GROUP_TYPE = (GIGT_VIEW_MENU);
+}
+
+@object GenInteractionClass GDOptionsMenu = {
+    GI_comp = @GDOptionsGroup, @GDToolControl, @GDSaveResetGroup;
+    GII_visibility = GIV_POPUP;
+    ATTR_GEN_INTERACTION_GROUP_TYPE = (GIGT_OPTIONS_MENU);
+}
+@object GenInteractionClass GDOptionsGroup = {
+    GI_comp = @GDFloatingToolbox, @GDRulerMenu, @GDGridControl,
+              @GDGuideControl, @GDInstructionControl, @GDHandleControl,
+              @GDDraftModeControl;
+}
+@object GenInteractionClass GDRulerMenu = {
+    GI_visMoniker = 'L', "Lineale";
+    GI_comp = @GDRulerTypeControl, @GDRulerShowControl;
+    GII_visibility = GIV_POPUP;
+}
+@object RulerTypeControlClass GDRulerTypeControl = {
+    GII_visibility = GIV_SUB_GROUP;
+}
+/* zeigt oder verbirgt die Lineale der Fenster (GDisplayClass) */
+@object RulerShowControlClass GDRulerShowControl = {
+    RSCI_attrs = RSCA_SHOW_VERTICAL | RSCA_SHOW_HORIZONTAL;
+    RSCI_message = MSG_GD_UPDATE_RULERS;
+}
+@object RulerGridControlClass GDGridControl = {
+    GI_visMoniker = 'G', "Gitter (Papierma\247)";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object RulerGuideControlClass GDGuideControl = {
+    GI_visMoniker = 'H', "Hilfslinien";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object GrObjInstructionControlClass GDInstructionControl = {
+    GI_visMoniker = 'A', "Anweisungen";
+    GII_visibility = GIV_POPUP;
+}
+@object GrObjHandleControlClass GDHandleControl = {
+    GI_visMoniker = 'f', "Griffe";
+    GII_visibility = GIV_POPUP;
+}
+@object GrObjDraftModeControlClass GDDraftModeControl = {}
+
+/* welche Werkzeuge in welcher Leiste stehen */
+@object GenToolControlClass GDToolControl = {
+    GI_visMoniker = 'W', "Werkzeugleisten einrichten";
+    GII_visibility = GIV_DIALOG;
+    GTCI_toolboxList = @GDToolboxList;
+    GTCI_toolGroupList = @GDToolGroupList;
+}
+@chunk ToolboxInfo GDToolboxList[] = {
+    { @GDTopBar, @GDTopBarName },
+    { @GDLeftBar, @GDLeftBarName },
+    { @GDRightBar, @GDRightBarName },
+    { @GDBottomBar, @GDBottomBarName },
+    { @GDFloatingToolbox, @GDFloatBarName }
+};
+@chunk char GDTopBarName[]    = "\206ber dem Plan";
+@chunk char GDLeftBarName[]   = "Links";
+@chunk char GDRightBarName[]  = "Rechts";
+@chunk char GDBottomBarName[] = "Unter dem Plan";
+@chunk char GDFloatBarName[]  = "Schwebender Werkzeugkasten";
+@chunk ToolGroupInfo GDToolGroupList[] = {
+    { @GDDocTools }, { @GDPrintTools }, { @GDEditTools }, { @GDViewTools },
+    { @GDDisplayTools }, { @GDDuplicateTools }, { @GDPasteInsideTools },
+    { @GDGrObjTools }, { @GDBitmapTools }, { @GDAreaColorTools },
+    { @GDLineColorTools }, { @GDBothColorTools }, { @GDLineAttrTools },
+    { @GDTextColorTools }, { @GDStyleTools }, { @GDGroupTools },
+    { @GDDepthTools }, { @GDFlipTools }, { @GDJustTools }, { @GDFontTools },
+    { @GDTextStyleTools }, { @GDSizeTools }
+};
+@object GenInteractionClass GDSaveResetGroup = {
+    GI_comp = @GDSaveOptions, @GDResetOptions;
+}
+@object GenTriggerClass GDSaveOptions = {
+    GI_visMoniker = 's', "Einstellungen sichern";
+    GTI_destination = @GApp;
+    GTI_actionMsg = MSG_META_SAVE_OPTIONS;
+}
+@object GenTriggerClass GDResetOptions = {
+    GI_visMoniker = 'z', "Einstellungen zur\237cksetzen";
+    GTI_destination = @GApp;
+    GTI_actionMsg = MSG_META_RESET_OPTIONS;
+}
+
+@end OptionsMenuUI;
+
+/***********************************************************************
+ *              Menues Umformen und Anordnen
+ ***********************************************************************/
+@start GeometryMenuUI;
+
+@object GenInteractionClass GDTransformMenu = {
+    GI_visMoniker = 'U', "Umformen";
+    GI_comp = @GDFlipControl, @GDScaleControl, @GDRotateControl,
+              @GDSkewControl, @GDTransformControl, @GDPolylineMenu,
+              @GDConvertControl;
+    GII_visibility = GIV_POPUP;
+}
+@object GrObjFlipControlClass GDFlipControl = {
+    GI_visMoniker = 'S', "Spiegeln";
+    GII_visibility = GIV_POPUP;
+}
+@object GrObjScaleControlClass GDScaleControl = {
+    GI_visMoniker = 'G', "Gr\232\247e \212ndern";
+    GII_visibility = GIV_POPUP;
+}
+@object GrObjRotateControlClass GDRotateControl = {
+    GI_visMoniker = 'D', "Drehen";
+    GII_visibility = GIV_POPUP;
+}
+@object GrObjSkewControlClass GDSkewControl = {
+    GI_visMoniker = 'N', "Neigen";
+    GII_visibility = GIV_POPUP;
+}
+@object GrObjTransformControlClass GDTransformControl = {}
+@object GrObjConvertControlClass GDConvertControl = {
+    GI_visMoniker = 'w', "Umwandeln";
+    GII_visibility = GIV_POPUP;
+}
+/* Linienzug und Kurven: Punkte einfuegen, loeschen, glaetten */
+@object GenInteractionClass GDPolylineMenu = {
+    GI_visMoniker = 'L', "Linienzug";
+    GI_comp = @GDSplinePoint, @GDSplineOpenClose, @GDSplineSmooth;
+    GII_visibility = GIV_POPUP;
+}
+@object SplinePointControlClass GDSplinePoint = {
+    GII_visibility = GIV_SUB_GROUP;
+}
+@object SplineOpenCloseControlClass GDSplineOpenClose = {
+    GII_visibility = GIV_SUB_GROUP;
+}
+@object SplineSmoothnessControlClass GDSplineSmooth = {
+    GI_visMoniker = 'K', "Kontrollpunkte";
+    GII_visibility = GIV_POPUP;
+}
+
+@object GenInteractionClass GDArrangeMenu = {
+    GI_visMoniker = 'n', "Anordnen";
+    GI_comp = @GDDepthControl, @GDNudgeControl, @GDAlignControl,
+              @GDAlignGridControl, @GDGroupControl;
+    GII_visibility = GIV_POPUP;
+}
+@object GrObjDepthControlClass GDDepthControl = {
+    GII_visibility = GIV_SUB_GROUP;
+}
+@object GrObjNudgeControlClass GDNudgeControl = {
+    GI_visMoniker = 'V', "Verschieben";
+    GII_visibility = GIV_POPUP;
+}
+@object GrObjAlignDistributeControlClass GDAlignControl = {
+    HINT_SAME_CATEGORY_AS_PARENT;
+}
+@object GrObjAlignToGridControlClass GDAlignGridControl = {
+    GI_visMoniker = 'G', "Am Gitter ausrichten";
+}
+@object GrObjGroupControlClass GDGroupControl = {}
+
+@end GeometryMenuUI;
+
+/***********************************************************************
+ *              Menue Attribute
+ ***********************************************************************/
+@start AttributeMenuUI;
+
+@object GenInteractionClass GDAttrMenu = {
+    GI_visMoniker = 't', "Attribute";
+    GI_comp = @GDAreaAttrBox, @GDLineAttrBox, @GDBackAttrBox,
+              @GDStyleSheetControl, @GDGradientBox, @GDArcControl,
+              @GDBitmapFormat, @GDExtAttrBox, @GDDefaultAttrs;
+    GII_visibility = GIV_POPUP;
+}
+/* Farbe von Linie und Flaeche zugleich (nur als Werkzeug) */
+@object GrObjBothColorSelectorClass GDBothColor = {
+    GI_visMoniker = 'F', "Farbe";
+    GI_states = @default & ~GS_USABLE;
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object GenInteractionClass GDAreaAttrBox = {
+    GI_visMoniker = 'l', "Fl\212che";
+    GI_comp = @GDAreaColor, @GDAreaAttr;
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object GrObjAreaColorSelectorClass GDAreaColor = {
+    HINT_GEN_CONTROL_DESTROY_CHILDREN_WHEN_NOT_INTERACTABLE;
+}
+@object GrObjAreaAttrControlClass GDAreaAttr = {
+    ATTR_GEN_CONTROL_PROHIBIT_UI = (GOAACF_TRANSPARENCY);
+}
+@object GenInteractionClass GDBackAttrBox = {
+    GI_visMoniker = 'H', "Hintergrundfarbe";
+    GI_comp = @GDBackColor, @GDBackAttr;
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object GrObjBackgroundColorSelectorClass GDBackColor = {
+    HINT_GEN_CONTROL_DESTROY_CHILDREN_WHEN_NOT_INTERACTABLE;
+}
+@object GrObjAreaAttrControlClass GDBackAttr = {
+    ATTR_GEN_CONTROL_PROHIBIT_UI = (~GOAACF_TRANSPARENCY);
+}
+@object GenInteractionClass GDGradientBox = {
+    GI_visMoniker = 'v', "Farbverlauf";
+    GI_comp = @GDGradStart, @GDGradEnd, @GDGradFill;
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object GrObjStartingGradientColorSelectorClass GDGradStart = {
+    GI_visMoniker = "Anfangsfarbe";
+    HINT_GEN_CONTROL_DESTROY_CHILDREN_WHEN_NOT_INTERACTABLE;
+    HINT_DRAW_IN_BOX;
+    HINT_PLACE_MONIKER_ABOVE;
+}
+@object GrObjEndingGradientColorSelectorClass GDGradEnd = {
+    GI_visMoniker = "Endfarbe";
+    HINT_DRAW_IN_BOX;
+    HINT_PLACE_MONIKER_ABOVE;
+}
+@object GrObjGradientFillControlClass GDGradFill = {}
+@object GenInteractionClass GDLineAttrBox = {
+    GI_visMoniker = 'n', "Linie";
+    GI_comp = @GDLineColor, @GDLineAttr;
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object GrObjLineColorSelectorClass GDLineColor = {
+    HINT_GEN_CONTROL_DESTROY_CHILDREN_WHEN_NOT_INTERACTABLE;
+    ATTR_GEN_CONTROL_PROHIBIT_UI = (CSF_PATTERN);
+    ATTR_GEN_CONTROL_PROHIBIT_TOOLBOX_UI = (CSTF_PATTERN);
+}
+@object GrObjLineAttrControlClass GDLineAttr = {}
+@object GrObjStyleSheetControlClass GDStyleSheetControl = {
+    GI_visMoniker = 'D', "Druckformate f\237r Grafik";
+    GII_visibility = GIV_POPUP;
+    ATTR_STYLE_SHEET_LOAD_STYLE_SHEET_TOKEN = { DOC_TOKEN, MANUF_ID };
+}
+@object GrObjArcControlClass GDArcControl = {
+    GI_visMoniker = 'B', "B\232gen";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object VisBitmapFormatControlClass GDBitmapFormat = {
+    GI_visMoniker = 'o', "Bitmap-Format";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+/* Textfluss und Sperren (nicht verschieben, nicht loeschen ...) */
+@object GenInteractionClass GDExtAttrBox = {
+    GI_visMoniker = 'E', "Erweiterte Attribute";
+    GI_comp = @GDObscure, @GDLocks;
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+    HINT_CENTER_CHILDREN_HORIZONTALLY;
+}
+@object GrObjObscureAttrControlClass GDObscure = {}
+@object GrObjLocksControlClass GDLocks = {
+    GI_visMoniker = "Sperren";
+    HINT_DRAW_IN_BOX;
+    HINT_PLACE_MONIKER_ABOVE;
+}
+@object GrObjDefaultAttributesControlClass GDDefaultAttrs = {}
+
+@end AttributeMenuUI;
+
+/***********************************************************************
+ *              Menue Text
+ ***********************************************************************/
+@start TextMenuUI;
+
+@object GenInteractionClass GDTextMenu = {
+    GI_visMoniker = 'T', "Text";
+    GI_comp = @GDFontControl, @GDSizeControl, @GDTextStyleControl,
+              @GDCharFG, @GDCharBG, @GDFontAttr, @GDParaGroup,
+              @GDSearchControl, @GDSpellControl;
+    GII_visibility = GIV_POPUP;
+}
+@object FontControlClass GDFontControl = {
+    GI_visMoniker = 'S', "Schriftart";
+    GII_visibility = GIV_POPUP;
+}
+@object PointSizeControlClass GDSizeControl = {
+    GI_visMoniker = 'G', "Gr\232\247e";
+    GII_visibility = GIV_POPUP;
+}
+@object TextStyleControlClass GDTextStyleControl = {
+    GI_visMoniker = 't', "Stil";
+    GII_visibility = GIV_POPUP;
+}
+@object CharFGColorControlClass GDCharFG = {
+    GI_visMoniker = 'f', "Textfarbe";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+    ATTR_GEN_CONTROL_PROHIBIT_UI = (CSF_PATTERN);
+    ATTR_GEN_CONTROL_PROHIBIT_TOOLBOX_UI = (CSTF_PATTERN);
+}
+@object CharBGColorControlClass GDCharBG = {
+    GI_visMoniker = 'h', "Texthintergrund";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+    ATTR_GEN_CONTROL_PROHIBIT_TOOLBOX_UI = (CSTF_PATTERN);
+}
+@object FontAttrControlClass GDFontAttr = {
+    GI_visMoniker = 'Z', "Zeichenattribute";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object GenInteractionClass GDParaGroup = {
+    GI_comp = @GDParaMenu, @GDTextStyles;
+}
+@object GenInteractionClass GDParaMenu = {
+    GI_visMoniker = 'A', "Absatz";
+    GI_comp = @GDJustControl, @GDLineSpacing, @GDParaSpacing, @GDParaBG,
+              @GDMargins, @GDTabs, @GDDefTabs, @GDBorderMenu, @GDHyphen;
+    GII_visibility = GIV_POPUP;
+}
+@object JustificationControlClass GDJustControl = {
+    GI_visMoniker = 'A', "Ausrichtung";
+    GII_visibility = GIV_POPUP;
+}
+@object LineSpacingControlClass GDLineSpacing = {
+    GI_visMoniker = 'Z', "Zeilenabstand";
+    GII_visibility = GIV_POPUP;
+}
+@object ParaSpacingControlClass GDParaSpacing = {
+    GI_visMoniker = 'b', "Absatzabstand";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object ParaBGColorControlClass GDParaBG = {
+    GI_visMoniker = 'f', "Absatzfarbe";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object MarginControlClass GDMargins = {
+    GI_visMoniker = 'E', "Einz\237ge";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object TabControlClass GDTabs = {
+    GI_visMoniker = 'T', "Tabulatoren";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object DefaultTabsControlClass GDDefTabs = {
+    GI_visMoniker = 'S', "Standardtabulatoren";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object GenInteractionClass GDBorderMenu = {
+    GI_visMoniker = 'R', "Rahmen";
+    GI_comp = @GDBorder, @GDBorderColor;
+    GII_visibility = GIV_POPUP;
+}
+@object BorderControlClass GDBorder = {}
+@object BorderColorControlClass GDBorderColor = {
+    GI_visMoniker = 'f', "Rahmenfarbe";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object HyphenationControlClass GDHyphen = {
+    GI_visMoniker = 'i', "Silbentrennung";
+    GII_type = GIT_PROPERTIES;
+    GII_visibility = GIV_DIALOG;
+}
+@object TextStyleSheetControlClass GDTextStyles = {
+    GI_visMoniker = 'D', "Druckformate f\237r Text";
+    GII_visibility = GIV_POPUP;
+    ATTR_GEN_CONTROL_PROHIBIT_UI = (SSCF_LOAD);
+}
+
+@end TextMenuUI;
+
+/***********************************************************************
+ *              Werkzeugleisten
+ ***********************************************************************/
+@start ToolBarsUI;
+
+/* Fenster-Menue: Liste der offenen Plaene, nebeneinander ... */
+@object GenDisplayControlClass GDDisplayControl = {
+    GII_visibility = GIV_POPUP;
+    ATTR_GEN_INTERACTION_GROUP_TYPE = (GIGT_WINDOW_MENU);
+    HINT_DISPLAY_CONTROL_NO_FEATURES_IF_TRANSPARENT_DOC_CTRL_MODE;
+    HINT_GEN_CONTROL_MODIFY_INITIAL_UI = { GCUF_USER_TOOLBOX_UI, 0, 0, 0, 0xffff };
+}
+
+/* Zeichenwerkzeuge der GrObj-Bibliothek: Zeiger, Drehen, Text, Linie,
+ * Rechteck, Ellipse, Linienzug, Kurve; dazu die Bitmap-Werkzeuge.
+ * Sie reden mit dem Werkzeugkopf GDHead. */
+@object GrObjToolControlClass GDGrObjToolControl = {
+    GI_states = @default & ~GS_ENABLED;
+    GCI_output = @GDHead;
+}
+@object GrObjBitmapToolControlClass GDBitmapToolControl = {
+    GI_states = @default & ~GS_ENABLED;
+    GCI_output = @GDHead;
+    ATTR_GEN_CONTROL_PROHIBIT_TOOLBOX_UI = (VBTCF_DRAW_RECT | VBTCF_DRAW_ELLIPSE);
+}
+
+@object GenInteractionClass GDTopBar = {
+    GI_comp = @GDViewTools, @GDPrintTools, @GDEditTools, @GDGrObjTools,
+              @GDBitmapTools, @GDFontTools, @GDSizeTools, @GDTextStyleTools,
+              @GDJustTools;
+    HINT_TOOLBOX;
+    HINT_EXPAND_WIDTH_TO_FIT_PARENT;
+    HINT_ALLOW_CHILDREN_TO_WRAP;
+    HINT_ORIENT_CHILDREN_HORIZONTALLY;
+}
+@object GenInteractionClass GDLeftBar = {
+    GI_comp = @GDBothColorTools, @GDAreaColorTools, @GDLineColorTools,
+              @GDLineAttrTools, @GDTextColorTools;
+    HINT_TOOLBOX;
+    HINT_EXPAND_HEIGHT_TO_FIT_PARENT;
+    HINT_ALLOW_CHILDREN_TO_WRAP;
+    HINT_ORIENT_CHILDREN_VERTICALLY;
+}
+@object GenInteractionClass GDRightBar = {
+    HINT_TOOLBOX;
+    HINT_EXPAND_HEIGHT_TO_FIT_PARENT;
+    HINT_ALLOW_CHILDREN_TO_WRAP;
+    HINT_ORIENT_CHILDREN_VERTICALLY;
+}
+@object GenInteractionClass GDBottomBar = {
+    GI_comp = @GDDocTools, @GDStyleTools, @GDDisplayTools;
+    HINT_TOOLBOX;
+    HINT_EXPAND_WIDTH_TO_FIT_PARENT;
+    HINT_ALLOW_CHILDREN_TO_WRAP;
+    HINT_ORIENT_CHILDREN_HORIZONTALLY;
+}
+@object GenInteractionClass GDFloatingToolbox = {
+    GI_visMoniker = 'S', "Schwebender Werkzeugkasten";
+    GI_comp = @GDFlipTools, @GDDepthTools, @GDGroupTools, @GDDuplicateTools,
+              @GDPasteInsideTools;
+    GII_visibility = GIV_DIALOG;
+    HINT_ALLOW_CHILDREN_TO_WRAP;
+    HINT_TOOLBOX;
+    HINT_INTERACTION_MAKE_RESIZABLE;
+}
+
+/* je Steuerung eine Werkzeuggruppe */
+@object GenToolGroupClass GDDocTools = {
+    GTGI_controller = @GDDocControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDPrintTools = {
+    GTGI_controller = @GDPrintControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDEditTools = {
+    GTGI_controller = @GDEditControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDViewTools = {
+    GTGI_controller = @GDViewControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDDisplayTools = {
+    GTGI_controller = @GDDisplayControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDDuplicateTools = {
+    GTGI_controller = @GDDuplicateControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDPasteInsideTools = {
+    GTGI_controller = @GDPasteInsideControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDGrObjTools = {
+    GTGI_controller = @GDGrObjToolControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDBitmapTools = {
+    GTGI_controller = @GDBitmapToolControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDAreaColorTools = {
+    GTGI_controller = @GDAreaColor;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDLineColorTools = {
+    GTGI_controller = @GDLineColor;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDBothColorTools = {
+    GTGI_controller = @GDBothColor;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDLineAttrTools = {
+    GTGI_controller = @GDLineAttr;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDTextColorTools = {
+    GTGI_controller = @GDCharFG;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDStyleTools = {
+    GTGI_controller = @GDStyleSheetControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDGroupTools = {
+    GTGI_controller = @GDGroupControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDDepthTools = {
+    GTGI_controller = @GDDepthControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDFlipTools = {
+    GTGI_controller = @GDFlipControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDJustTools = {
+    GTGI_controller = @GDJustControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDFontTools = {
+    GTGI_controller = @GDFontControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDTextStyleTools = {
+    GTGI_controller = @GDTextStyleControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+@object GenToolGroupClass GDSizeTools = {
+    GTGI_controller = @GDSizeControl;
+    HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
+}
+
+@end ToolBarsUI;

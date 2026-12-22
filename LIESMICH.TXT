@@ -1,0 +1,36 @@
+RETTUNGSPLAN 1.0 FÜR FREEGEOS
+=============================
+
+Flucht- und Rettungspläne nach DIN ISO 23601 / ASR A1.3 zeichnen.
+Enthält die Werkzeuge, Menüs und Leisten von GeoDraw und dazu das Menü
+und die Leiste "Plan".
+
+INSTALLATION
+  RETTPL.GEO in den Ordner WORLD der FreeGEOS-Installation kopieren
+  (RETTPLEC.GEO nur für das Fehlerprüf-System).
+  RETTPLAN.000 (Beispielplan) in den Ordner DOCUMENT kopieren.
+
+SCHRITT FÜR SCHRITT
+  1. Einrichten...: Blatt, Titel und Planangaben.
+  2. Raum, Wand, Tür, Fenster: Grundriss zeichnen.
+  3. Fluchtfläche: in Flur oder Treppenraum klicken.
+  4. Fluchtweg: in Fluchtrichtung ziehen.
+  5. Zeichen...: Zeichen wählen, in den Plan klicken. Standort setzen.
+  6. Menü Plan/Legende aktualisieren.
+  7. Menü Plan/Plan prüfen, danach drucken.
+  Esc oder ein zweiter Klick auf das Werkzeug führt zum Zeiger zurück.
+
+GUT ZU WISSEN
+  Gleich im endgültigen Maßstab zeichnen, sonst werden Wände beim
+  Umrechnen zu dünn (die Prüfung meldet das).
+  Nach dem Drehen die Richtung der Notausgangszeichen prüfen.
+  Drehen, Zentrieren, Einrichten und Umrechnen lassen sich nicht mit
+  Rückgängig zurücknehmen.
+  Zum Drucken in A3 im Druckdialog unter Optionen "A3" wählen.
+
+WICHTIG
+  Das Programm prüft nur formale Vorgaben. Vor dem Aushang muss eine
+  fachkundige Person den Plan vor Ort prüfen.
+
+2026 (c) Johannes Möller, Syhra - Apache-2.0
+Zeichen nach ISO 7010: @iso-safety-signs/assets (MIT-Lizenz)
