@@ -1,0 +1,1379 @@
+# Rettungsplan -> Escape Plan: alle Texte, siehe tools/make_englisch.py
+# [Name] / de: deutscher Text (Kontrolle) / en: englischer Text
+# Bei Menues steht vorn der Buchstabe der Tastenwahl.
+
+# ---- rettpl.goc ----
+
+[GApp.ATTR_GEN_INIT_FILE_CATEGORY]
+de: Rettungsplan
+en: Escape Plan
+
+[GApp.ATTR_GEN_HELP_FILE]
+de: Rettungsplan Hilfe
+en: Escape Plan Help
+
+[GTextMoniker]
+de: Rettungsplan
+en: Escape Plan
+
+[GDAboutDialog]
+de: Info \237ber Rettungsplan
+en: About Escape Plan
+
+[GDAbout1]
+de: Rettungsplan
+en: Escape Plan
+
+[GDAbout3]
+de: Flucht- und Rettungspl\212ne nach DIN ISO 23601
+en: Escape plans according to ISO 23601
+
+[GDAbout2]
+de: Version 1.1
+en: Version 1.1
+
+[GDAbout4]
+de: 2026 \251 by M\232llerjaner
+en: 2026 \251 by M\232llerjaner
+
+[GDAbout5]
+de: Johannes M\232ller, Syhra
+en: Johannes M\232ller, Syhra
+
+[GDDocGroup.GDGI_untitledName]
+de: Neuer Plan
+en: New Plan
+
+# ---- gdraw.goh ----
+
+[GDDocControl.GDCI_noNameText]
+de: Kein Plan
+en: No Plan
+
+[GDDocControl.GDCI_templateDir]
+de: Rettungsplan
+en: Escape Plan
+
+[GDImportControl]
+de: i|Grafik importieren
+en: I|Import Graphic
+
+[GDExportControl]
+de: x|Grafik exportieren
+en: E|Export Graphic
+
+[GDExportWhat]
+de: Exportieren:
+en: Export:
+
+[GDExportAll]
+de: G|Ganzer Plan
+en: W|Whole plan
+
+[GDExportSel]
+de: M|Markierte Objekte
+en: S|Selected objects
+
+[GDPageSizeControl]
+de: t|Blattgr\232\247e
+en: g|Page Size
+
+[GDInfoTrigger]
+de: f|Info \237ber Rettungsplan
+en: b|About Escape Plan
+
+[GDDuplicateMenu]
+de: D|Duplizieren
+en: D|Duplicate
+
+[GDDuplicateMany]
+de: M|Mehrfach duplizieren
+en: M|Multiple Duplicate
+
+[GDDuplicateCustom]
+de: V|Ver\212ndert duplizieren
+en: C|Custom Duplicate
+
+[GDPasteInsideMenu]
+de: I|Innen einf\237gen
+en: I|Paste Inside
+
+[GDMoveInsideControl]
+de: v|Inhalt verschieben
+en: M|Move Contents
+
+[GDHideShowControl]
+de: b|Verbergen
+en: H|Hide
+
+[GDCreateMenu]
+de: r|Form erzeugen
+en: r|Create Shape
+
+[GDSearchControl]
+de: u|Suchen und ersetzen
+en: n|Find and Replace
+
+[GDSpellControl]
+de: R|Rechtschreibung
+en: k|Check Spelling
+
+[GDRulerMenu]
+de: L|Lineale
+en: R|Rulers
+
+[GDGridControl]
+de: G|Gitter (Papierma\247)
+en: G|Grid (Paper Units)
+
+[GDGuideControl]
+de: H|Hilfslinien
+en: u|Guidelines
+
+[GDInstructionControl]
+de: A|Anweisungen
+en: I|Instructions
+
+[GDHandleControl]
+de: f|Griffe
+en: H|Handles
+
+[GDToolControl]
+de: W|Werkzeugleisten einrichten
+en: C|Customize Tool Bars
+
+[GDToolControl.ATTR_GEN_INIT_FILE_CATEGORY]
+de: Rettungsplan Leisten 11
+en: Escape Plan Bars 11
+
+[GDTopBarName]
+de: \206ber dem Plan
+en: Above the Plan
+
+[GDLeftBarName]
+de: Links
+en: Left
+
+[GDRightBarName]
+de: Rechts
+en: Right
+
+[GDBottomBarName]
+de: Unter dem Plan
+en: Below the Plan
+
+[GPPlanBarName]
+de: Leiste Plan
+en: Plan Bar
+
+[GDFloatBarName]
+de: Schwebender Werkzeugkasten
+en: Floating Tool Box
+
+[GDSaveOptions]
+de: s|Einstellungen sichern
+en: S|Save Options
+
+[GDResetOptions]
+de: z|Einstellungen zur\237cksetzen
+en: O|Reset Options
+
+[GDTransformMenu]
+de: U|Umformen
+en: M|Modify
+
+[GDFlipControl]
+de: S|Spiegeln
+en: F|Flip
+
+[GDScaleControl]
+de: G|Gr\232\247e \212ndern
+en: S|Scale
+
+[GDRotateControl]
+de: D|Drehen
+en: R|Rotate
+
+[GDSkewControl]
+de: N|Neigen
+en: k|Skew
+
+[GDConvertControl]
+de: w|Umwandeln
+en: C|Convert
+
+[GDPolylineMenu]
+de: L|Linienzug
+en: P|Polyline
+
+[GDSplineSmooth]
+de: K|Kontrollpunkte
+en: C|Control Points
+
+[GDArrangeMenu]
+de: n|Anordnen
+en: r|Arrange
+
+[GDNudgeControl]
+de: V|Verschieben
+en: N|Nudge
+
+[GDAlignGridControl]
+de: G|Am Gitter ausrichten
+en: G|Align to Grid
+
+[GDAttrMenu]
+de: t|Attribute
+en: A|Attributes
+
+[GDBothColor]
+de: F|Farbe
+en: C|Colour
+
+[GDAreaAttrBox]
+de: l|Fl\212che
+en: A|Area
+
+[GDBackAttrBox]
+de: H|Hintergrundfarbe
+en: B|Background Colour
+
+[GDGradientBox]
+de: v|Farbverlauf
+en: G|Gradient
+
+[GDGradStart]
+de: Anfangsfarbe
+en: Start colour
+
+[GDGradEnd]
+de: Endfarbe
+en: End colour
+
+[GDLineAttrBox]
+de: n|Linie
+en: L|Line
+
+[GDStyleSheetControl]
+de: D|Druckformate f\237r Grafik
+en: S|Graphic Styles
+
+[GDArcControl]
+de: B|B\232gen
+en: r|Arcs
+
+[GDBitmapFormat]
+de: o|Bitmap-Format
+en: m|Bitmap Format
+
+[GDExtAttrBox]
+de: E|Erweiterte Attribute
+en: E|Extended Attributes
+
+[GDLocks]
+de: Sperren
+en: Locks
+
+[GDTextMenu]
+de: T|Text
+en: T|Text
+
+[GDFontControl]
+de: S|Schriftart
+en: F|Font
+
+[GDSizeControl]
+de: G|Gr\232\247e
+en: z|Size
+
+[GDTextStyleControl]
+de: t|Stil
+en: S|Style
+
+[GDCharFG]
+de: f|Textfarbe
+en: C|Text Colour
+
+[GDCharBG]
+de: h|Texthintergrund
+en: B|Text Background
+
+[GDFontAttr]
+de: Z|Zeichenattribute
+en: h|Character Attributes
+
+[GDParaMenu]
+de: A|Absatz
+en: P|Paragraph
+
+[GDJustControl]
+de: A|Ausrichtung
+en: J|Justification
+
+[GDLineSpacing]
+de: Z|Zeilenabstand
+en: L|Line Spacing
+
+[GDParaSpacing]
+de: b|Absatzabstand
+en: P|Paragraph Spacing
+
+[GDParaBG]
+de: f|Absatzfarbe
+en: C|Paragraph Colour
+
+[GDMargins]
+de: E|Einz\237ge
+en: M|Margins and Indents
+
+[GDTabs]
+de: T|Tabulatoren
+en: T|Tabs
+
+[GDDefTabs]
+de: S|Standardtabulatoren
+en: D|Default Tabs
+
+[GDBorderMenu]
+de: R|Rahmen
+en: B|Border
+
+[GDBorderColor]
+de: f|Rahmenfarbe
+en: o|Border Colour
+
+[GDHyphen]
+de: i|Silbentrennung
+en: H|Hyphenation
+
+[GDTextStyles]
+de: D|Druckformate f\237r Text
+en: x|Text Styles
+
+[GDFloatingToolbox]
+de: S|Schwebender Werkzeugkasten
+en: F|Floating Tool Box
+
+# ---- gplan.goh ----
+
+[StrRooms]
+de: 
+de: Flur
+de: Treppenraum
+de: B\237ro
+de: Besprechung
+de: Empfang
+de: Lager
+de: Archiv
+de: Technik
+de: Heizung
+de: Werkstatt
+de: Verkauf
+de: Klassenraum
+de: Zimmer
+de: Saal
+de: K\237che
+de: WC
+de: WC Damen
+de: WC Herren
+de: WC barrierefrei
+de: Umkleide
+de: Garage
+en: 
+en: Corridor
+en: Stairwell
+en: Office
+en: Meeting room
+en: Reception
+en: Storeroom
+en: Archive
+en: Technical room
+en: Boiler room
+en: Workshop
+en: Sales area
+en: Classroom
+en: Room
+en: Hall
+en: Kitchen
+en: Toilet
+en: Women's toilet
+en: Men's toilet
+en: Accessible toilet
+en: Changing room
+en: Garage
+
+[StrHints]
+de: Neuer Plan: erst \"Plan einrichten\", dann Grundriss, Fluchtwege und Zeichen. Jetzt aktiv: GeoDraw-Werkzeug.
+de: Wand: von Anfang bis Ende ziehen (Ma\247e gelten f\237r die Wandmitte). Esc = fertig.
+de: Raum: von Ecke zu Ecke aufziehen, das Programm zeichnet vier W\212nde.
+de: T\237r: auf eine Wand dr\237cken und dorthin ziehen, wohin sie aufgehen soll.
+de: Fenster: auf eine Wand klicken.
+de: Zeichen: ins Blatt klicken. Einrichtung stellt sich in Wandn\212he an die Wand.
+de: Ma\247: von einem Punkt zum anderen ziehen.
+de: Raumname: Namen w\212hlen und in den Raum klicken.
+de: Fluchtweg: in Fluchtrichtung ziehen. Das n\212chste St\237ck schlie\247t am Ende an.
+de: Fluchtfl\212che: in den Flur oder Treppenraum klicken, er wird gr\237n angelegt.
+de: Standort: dorthin klicken, wo der Plan h\212ngen wird.
+en: New plan: first \"Set up plan\", then floor plan, escape routes and signs. Active now: GeoDraw tool.
+en: Wall: drag from start to end (dimensions refer to the wall centre). Esc = done.
+en: Room: drag from corner to corner, the program draws four walls.
+en: Door: press on a wall and drag towards the side the door opens to.
+en: Window: click on a wall.
+en: Signs: click on the sheet. Furniture placed near a wall moves up to it.
+en: Dimension: drag from one point to another.
+en: Room name: choose a name and click in the room.
+en: Escape route: drag in the direction of escape. The next section joins on at the end.
+en: Escape area: click in the corridor or stairwell, it is filled in green.
+en: You are here: click where the plan will be displayed.
+
+[StrWords]
+de: L\212nge 
+de:   Winkel 
+de: innen 
+de:  x 
+de:   Fl\212che 
+de: bis zu den Wandenden: 
+de: breit 
+de: Drehung 
+en: Length 
+en:   Angle 
+en: inside 
+en:  x 
+en:   Area 
+en: to the ends of the wall: 
+en: width 
+en: Rotation 
+
+[StrNoWall]
+de: Hier ist keine Wand. T\237ren und Fenster bitte auf eine Wand setzen.
+en: There is no wall here. Please place doors and windows on a wall.
+
+[StrNotClosed]
+de: Dieser Raum ist nicht ringsum von W\212nden geschlossen. Fl\212che und gr\237ner Fluchtbereich brauchen einen geschlossenen Raum.\r\rIn offenen Bereichen den Fluchtweg bitte mit dem Werkzeug Fluchtweg ziehen.
+en: This room is not completely enclosed by walls. Areas and green escape areas need an enclosed room.\r\rIn open areas, please draw the escape route with the Escape route tool.
+
+[StrInWall]
+de: Bitte in den Raum klicken, nicht auf eine Wand.
+en: Please click inside the room, not on a wall.
+
+[StrRescale]
+de: Soll die vorhandene Zeichnung auf den neuen Ma\247stab umgerechnet werden?\r\rJa: alles beh\212lt seine wirkliche Gr\232\247e und wird auf dem Blatt gr\232\247er oder kleiner. Zeichen und Texte behalten ihre Gr\232\247e auf dem Papier.\rNein: die Zeichnung bleibt, wie sie ist; nur Neues bekommt den neuen Ma\247stab.
+en: Convert the existing drawing to the new scale?\r\rYes: everything keeps its real size and becomes larger or smaller on the sheet. Signs and texts keep their size on paper.\rNo: the drawing stays as it is; only new objects use the new scale.
+
+[StrSmall]
+de: Der Raum ist kleiner als die W\212nde dick sind.
+en: The room is smaller than the walls are thick.
+
+[StrNoFrame]
+de: Dieser Plan hat noch kein Feld f\237r die Legende. Bitte zuerst im Men\237 Plan \"Plan einrichten\" aufrufen und Legende ankreuzen.
+en: This plan has no legend box yet. Please choose \"Set up plan\" in the Plan menu first and tick Legend.
+
+[StrLegendFull]
+de: Nicht alle Zeichen passen in das Legendenfeld. Bitte ein gr\232\247eres Blattformat w\212hlen oder Zeichen weglassen.
+en: Not all signs fit into the legend box. Please choose a larger sheet or leave out some signs.
+
+[StrFrame]
+de: Legende
+de: Fluchtweg
+de: Treppenraum im Fluchtweg
+de: \206bersichtsplan
+en: Legend
+en: Escape route
+en: Stairwell on escape route
+en: Overview plan
+
+[StrData]
+de: Objekt
+de: Geschoss / Bereich
+de: Plan-Nr. / Rev.
+de: Erstellt von
+de: Datum
+de: Ma\247stab
+en: Building
+en: Floor / area
+en: Plan no. / rev.
+en: Drawn by
+en: Date
+en: Scale
+
+[StrFire]
+de: Verhalten im Brandfall
+de: Ruhe bewahren
+de: Brand melden
+de: Notruf #\rHandfeuermelder bet\212tigen\rWer meldet? Was brennt? Wo?\rWie viele Verletzte? Warten!
+de: In Sicherheit bringen
+de: Gef\212hrdete Personen mitnehmen\rT\237ren schlie\247en\rFluchtwegen folgen\rAufzug nicht benutzen\rSammelstelle aufsuchen\rAuf Anweisungen achten
+de: L\232schversuch unternehmen
+de: Feuerl\232scher benutzen
+en: Fire action
+en: Keep calm
+en: Report the fire
+en: Emergency call #\rOperate fire alarm call point\rWho is calling? What? Where?\rHow many injured? Wait!
+en: Go to a safe place
+en: Take persons at risk with you\rClose doors\rFollow the escape routes\rDo not use the lift\rGo to the assembly point\rFollow instructions
+en: Try to fight the fire
+en: Use a fire extinguisher
+
+[StrAccident]
+de: Verhalten bei Unf\212llen
+de: Ruhe bewahren
+de: Unfall melden
+de: Notruf #\rWo ist es geschehen?\rWas ist geschehen?\rWie viele Verletzte?\rWelche Verletzungen?\rWarten auf R\237ckfragen!
+de: Erste Hilfe
+de: Unfallstelle absichern\rVerletzte versorgen
+de: Weitere Ma\247nahmen
+de: Rettungsdienst einweisen\rSchaulustige fernhalten
+en: Accident action
+en: Keep calm
+en: Report the accident
+en: Emergency call #\rWhere did it happen?\rWhat happened?\rHow many injured?\rWhat injuries?\rWait for questions!
+en: First aid
+en: Make the scene safe\rCare for the injured
+en: Further measures
+en: Direct the ambulance crew\rKeep onlookers away
+
+[StrLevel]
+de: OK        
+de: FEHLT  
+de: Hinweis  
+de:  Punkt(e) fehlen, 
+de:  Hinweis(e)
+en: OK            
+en: MISSING    
+en: Note         
+en:  item(s) missing, 
+en:  note(s)
+
+[StrCheck]
+de: Titelzeile \"Flucht- und Rettungsplan\"
+de: Verhalten im Brandfall
+de: Verhalten bei Unf\212llen
+de: Planangaben vollst\212ndig ausgef\237llt
+de: Blatt mindestens DIN A3
+de: Blatt kleiner als DIN A3: nur f\237r einzelne R\212ume
+de: Ma\247stab mindestens 1:250
+de: Ma\247stab kleiner als 1:250: nur f\237r einzelne R\212ume
+de: Grundriss mit W\212nden
+de: Linienbreite: Au\247enw\212nde 1,6 mm, Innenw\212nde 0,6 mm
+de: Genau ein Standort des Betrachters
+de: Fluchtweg eingezeichnet
+de: Notausgang gekennzeichnet
+de: Sammelstelle
+de: Erste-Hilfe-Einrichtung
+de: Feuerl\232scher
+de: Brandmelder / Brandmeldetelefon
+de: Zeichen \"Aufzug im Brandfall nicht benutzen\" fehlt
+de: Alle Zeichen mindestens 7 mm gro\247
+de: Legende vollst\212ndig (sonst: Legende aktualisieren)
+de: \206bersichtsplan: Lage und Sammelstelle einzeichnen
+de: \206bersichtsplan fehlt (n\232tig bei Teilpl\212nen)
+de: Lagerichtig? Links im Plan = links am Aushang
+de: Vor dem Aushang von Fachkundigen vor Ort pr\237fen lassen
+en: Title bar \"Escape plan\"
+en: Fire action
+en: Accident action
+en: Plan details completely filled in
+en: Sheet at least A3
+en: Sheet smaller than A3: for single rooms only
+en: Scale at least 1:250
+en: Scale smaller than 1:250: for single rooms only
+en: Floor plan with walls
+en: Line width: outer walls 1.6 mm, inner walls 0.6 mm
+en: Exactly one \"You are here\" mark
+en: Escape route drawn
+en: Emergency exit marked
+en: Assembly point
+en: First aid equipment
+en: Fire extinguisher
+en: Fire alarm call point / fire emergency telephone
+en: Sign \"Do not use lift in the event of fire\" is missing
+en: All signs at least 7 mm in size
+en: Legend complete (otherwise: Update legend)
+en: Overview plan: draw site and assembly point
+en: Overview plan missing (needed for partial plans)
+en: Orientation correct? Left on the plan = left on site
+en: Before display, have a competent person check it
+
+[StrPreset]
+de: Wanddicke: 
+de: T\237rbreite: 
+de: Fensterbreite: 
+de: Raumname: 
+de: Fluchtfl\212che: 
+de: Breite des Fluchtwegs: 
+de: T\237rart: 
+en: Wall thickness: 
+en: Door width: 
+en: Window width: 
+en: Room name: 
+en: Escape area: 
+en: Width of escape route: 
+en: Door type: 
+
+[StrDoors]
+de: Dreht\237r
+de: Doppelt\237r
+de: Schiebet\237r
+de: Durchgang
+en: Hinged door
+en: Double door
+en: Sliding door
+en: Opening
+
+[UndoWall]
+de: Wand
+en: Wall
+
+[UndoRoom]
+de: Raum
+en: Room
+
+[UndoOpening]
+de: T\237r/Fenster
+en: Door/Window
+
+[UndoSymbol]
+de: Zeichen
+en: Sign
+
+[UndoDim]
+de: Ma\247
+en: Dimension
+
+[UndoArea]
+de: Raumname
+en: Room Name
+
+[UndoRoute]
+de: Fluchtweg
+en: Escape Route
+
+[UndoFloor]
+de: Fluchtfl\212che
+en: Escape Area
+
+[UndoYou]
+de: Standort
+en: You Are Here
+
+[UndoLegend]
+de: Legende
+en: Legend
+
+[HelpWall]
+de: Wand ziehen
+en: Draw wall
+
+[HelpRoom]
+de: Raum aufziehen
+en: Draw room
+
+[HelpDoor]
+de: T\237r einsetzen
+en: Insert door
+
+[HelpWindow]
+de: Fenster einsetzen
+en: Insert window
+
+[HelpSymbol]
+de: Sicherheitszeichen oder Bauteil einsetzen
+en: Insert safety sign or building element
+
+[HelpDim]
+de: Ma\247 ziehen
+en: Draw dimension
+
+[HelpArea]
+de: Raumname
+en: Room name
+
+[HelpRoute]
+de: Fluchtweg ziehen
+en: Draw escape route
+
+[HelpFloor]
+de: Fluchtfl\212che: Flur oder Treppenraum gr\237n anlegen
+en: Escape area: fill corridor or stairwell in green
+
+[HelpYou]
+de: Standort des Betrachters
+en: You are here
+
+[GPStatus]
+de:  
+en:  
+
+[GPPlanMenu]
+de: P|Plan
+en: P|Plan
+
+[GPMFrame]
+de: e|Plan einrichten...
+en: S|Set up plan...
+
+[GPMLegend]
+de: L|Legende aktualisieren
+en: l|Update legend
+
+[GPMCheck]
+de: p|Plan pr\237fen...
+en: C|Check plan...
+
+[GPMRotate]
+de: d|Plan drehen (90 Grad, lagerichtig)
+en: R|Rotate plan (90 degrees, true orientation)
+
+[GPMCenter]
+de: z|Plan zentrieren
+en: e|Centre plan
+
+[GPMSelect]
+de: n|Plan ohne Rahmen markieren
+en: w|Select plan without frame
+
+[GPToolMenu]
+de: W|Werkzeug
+en: T|Tool
+
+[GPM1]
+de: W|Wand
+en: W|Wall
+
+[GPM2]
+de: R|Raum
+en: R|Room
+
+[GPM3]
+de: T|T\237r
+en: D|Door
+
+[GPM4]
+de: F|Fenster
+en: i|Window
+
+[GPM7]
+de: n|Raumname
+en: n|Room name
+
+[GPM9]
+de: l|Fluchtfl\212che
+en: a|Escape area
+
+[GPM8]
+de: u|Fluchtweg
+en: E|Escape route
+
+[GPM5]
+de: Z|Zeichen
+en: S|Sign
+
+[GPM10]
+de: S|Standort
+en: Y|You are here
+
+[GPM6]
+de: a|Ma\247
+en: m|Dimension
+
+[GPScaleMenu]
+de: a|Ma\247stab
+en: a|Scale
+
+[GPS350]
+de: 1:350 (Einzelraum)
+en: 1:350 (single room)
+
+[GPGridMenu]
+de: i|Gitter
+en: G|Grid
+
+[GPG0]
+de: k|kein Gitter
+en: N|No grid
+
+[GPSnapMenu]
+de: E|Einrasten auf
+en: n|Snap to
+
+[GPOptMenu]
+de: V|Vorgaben
+en: D|Defaults
+
+[GPO1]
+de: k|Nur rechtwinklig zeichnen
+en: O|Only draw at right angles
+
+[GPO2]
+de: A|An W\212nden fangen
+en: S|Snap to walls
+
+[GPO3]
+de: S|Stelle Einrichtung an die Wand
+en: M|Move furniture up to the wall
+
+[GPO4]
+de: N|Neue R\212ume beschriften
+en: L|Label new rooms
+
+[GPO5]
+de: F|Farbige Einrichtung
+en: C|Coloured furniture
+
+[GPO6]
+de: R|Raumfl\212che dazuschreiben
+en: A|Add room area
+
+[GPRoomDialog]
+de: R|Raum nach Ma\247
+en: m|Room by dimensions
+
+[GPRWidth]
+de: B|Breite innen (cm):
+en: W|Width inside (cm):
+
+[GPRDepth]
+de: T|Tiefe innen (cm):
+en: D|Depth inside (cm):
+
+[GPRNote]
+de: Wanddicke und Raumname kommen aus der Leiste.
+en: Wall thickness and room name are taken from the toolbar.
+
+[GPROk]
+de: e|Raum einsetzen
+en: I|Insert Room
+
+[GPWallDialog]
+de: d|Wand nach Ma\247
+en: b|Wall by dimensions
+
+[GPLLength]
+de: L|L\212nge (cm):
+en: L|Length (cm):
+
+[GPLDirBox]
+de: Richtung:
+en: Direction:
+
+[GPL0]
+de: rechts
+en: right
+
+[GPL1]
+de: unten
+en: down
+
+[GPL2]
+de: links
+en: left
+
+[GPL3]
+de: oben
+en: up
+
+[GPL4]
+de: Winkel
+en: angle
+
+[GPLAngle]
+de: W|Winkel (Grad, 0 = rechts, 90 = oben):
+en: A|Angle (degrees, 0 = right, 90 = up):
+
+[GPLNote]
+de: Die Wand beginnt am Ende der letzten Wand, sonst in der Blattmitte.
+en: The wall starts at the end of the last wall, otherwise in the centre of the sheet.
+
+[GPLOk]
+de: z|Wand zeichnen
+en: D|Draw Wall
+
+[GPSymDialog]
+de: Z|Zeichen und Bauteile
+en: i|Signs and building elements
+
+[GPYCatBox]
+de: Gruppe:
+en: Group:
+
+[GPC0]
+de: Rettungszeichen
+en: Escape and first aid signs
+
+[GPC1]
+de: Brandschutzzeichen
+en: Fire equipment signs
+
+[GPC2]
+de: Verbots- und Warnzeichen
+en: Prohibition and warning signs
+
+[GPC3]
+de: Treppen, Aufzug, Bauteile
+en: Stairs, lift, building elements
+
+[GPC4]
+de: Einrichtung
+en: Furniture and fittings
+
+[GPYSign]
+de: Z|Zeichen (mm auf dem Blatt):
+en: S|Sign (mm on the sheet):
+
+[GPYWidth]
+de: B|Breite (cm):
+en: W|Width (cm):
+
+[GPYDepth]
+de: T|Tiefe (cm):
+en: D|Depth (cm):
+
+[GPYRotBox]
+de: Drehung:
+en: Rotation:
+
+[GPYR0]
+de: 0 Grad
+en: 0 degrees
+
+[GPYR1]
+de: 90 Grad
+en: 90 degrees
+
+[GPYR2]
+de: 180 Grad
+en: 180 degrees
+
+[GPYR3]
+de: 270 Grad
+en: 270 degrees
+
+[GPYNote]
+de: Zeichen w\212hlen, dann in den Plan klicken. Drehen wirkt auf Pfeile und Bauteile.
+en: Choose a sign, then click on the plan. Rotation applies to arrows and building elements.
+
+[GPFrameDialog]
+de: Plan einrichten
+en: Set Up Plan
+
+[GPFFormatBox]
+de: Blatt
+en: Sheet
+
+[GPF0]
+de: DIN A3 quer
+en: A3 landscape
+
+[GPF1]
+de: DIN A3 hoch
+en: A3 portrait
+
+[GPF2]
+de: DIN A4 quer (Einzelraum)
+en: A4 landscape (single room)
+
+[GPF3]
+de: DIN A4 hoch (Einzelraum)
+en: A4 portrait (single room)
+
+[GPFOptBox]
+de: Auf dem Plan
+en: On the plan
+
+[GPFO1]
+de: Verhalten im Brandfall
+en: Fire action
+
+[GPFO2]
+de: Verhalten bei Unf\212llen
+en: Accident action
+
+[GPFO3]
+de: Legende
+en: Legend
+
+[GPFO4]
+de: Feld f\237r \206bersichtsplan
+en: Box for overview plan
+
+[GPFTitleText]
+de: Flucht- und Rettungsplan
+en: Escape plan
+
+[GPFTitle]
+de: T|Titel:
+en: T|Title:
+
+[GPFObject]
+de: O|Objekt:
+en: B|Building:
+
+[GPFFloor]
+de: G|Geschoss / Bereich:
+en: F|Floor / area:
+
+[GPFNumber]
+de: P|Plan-Nr. / Revision:
+en: P|Plan no. / revision:
+
+[GPFAuthor]
+de: E|Erstellt von:
+en: w|Drawn by:
+
+[GPFDate]
+de: D|Datum:
+en: D|Date:
+
+[GPFPhoneText]
+de: 112
+en: 112
+
+[GPFPhone]
+de: N|Notrufnummer:
+en: E|Emergency number:
+
+[GPFNote]
+de: Ein vorhandener Rahmen wird ersetzt, die Zeichnung bleibt.
+en: An existing frame is replaced, the drawing is kept.
+
+[GPFOk]
+de: i|Einrichten
+en: S|Set Up
+
+[GPFCancel]
+de: Abbrechen
+en: Cancel
+
+[GPCheckDialog]
+de: Plan pr\237fen (DIN ISO 23601, ASR A1.3)
+en: Check Plan (ISO 23601)
+
+[GPINote]
+de: Hilfe beim Zeichnen; ersetzt nicht die Abnahme durch Fachkundige.
+en: A drawing aid; does not replace approval by a competent person.
+
+[GPILegend]
+de: L|Legende aktualisieren
+en: L|Update Legend
+
+[GPIUpdate]
+de: n|Erneut pr\237fen
+en: C|Check Again
+
+# ---- gbar.goh ----
+
+[GPDK0]
+de: Dreht\237r
+en: Hinged door
+
+[GPDK1]
+de: Doppelt\237r
+en: Double door
+
+[GPDK2]
+de: Schiebet\237r
+en: Sliding door
+
+[GPDK3]
+de: Durchgang
+en: Opening
+
+[GPN1]
+de: Flur
+en: Corridor
+
+[GPN2]
+de: Treppenraum
+en: Stairwell
+
+[GPN3]
+de: B\237ro
+en: Office
+
+[GPN4]
+de: Besprechung
+en: Meeting room
+
+[GPN5]
+de: Empfang
+en: Reception
+
+[GPN6]
+de: Lager
+en: Storeroom
+
+[GPN7]
+de: Archiv
+en: Archive
+
+[GPN8]
+de: Technik
+en: Technical room
+
+[GPN9]
+de: Heizung
+en: Boiler room
+
+[GPN10]
+de: Werkstatt
+en: Workshop
+
+[GPN11]
+de: Verkauf
+en: Sales area
+
+[GPN12]
+de: Klassenraum
+en: Classroom
+
+[GPN13]
+de: Zimmer
+en: Room
+
+[GPN14]
+de: Saal
+en: Hall
+
+[GPN15]
+de: K\237che
+en: Kitchen
+
+[GPN16]
+de: WC
+en: Toilet
+
+[GPN17]
+de: WC Damen
+en: Women's toilet
+
+[GPN18]
+de: WC Herren
+en: Men's toilet
+
+[GPN19]
+de: WC barrierefrei
+en: Accessible toilet
+
+[GPN20]
+de: Umkleide
+en: Changing room
+
+[GPN21]
+de: Garage
+en: Garage
+
+[GPN0]
+de: (nur Fl\212che)
+en: (area only)
+
+[GPE0]
+de: Flur
+en: Corridor
+
+[GPE1]
+de: Treppenraum
+en: Stairwell
+
+[NameBarBuild]
+de: Plan: W\212nde, T\237ren, Fenster
+en: Plan: Walls, Doors, Windows
+
+[NameBarRoute]
+de: Plan: Fluchtweg und Zeichen
+en: Plan: Escape Route and Signs
+
+[NameBarText]
+de: Plan: Raumname und Ma\247
+en: Plan: Room Name and Dimension
+
+[NameBarDialog]
+de: Plan: Zeichen, Einrichten
+en: Plan: Signs, Set Up
+
+[NameBarSetWall]
+de: Plan: Wand- und T\237rma\247e
+en: Plan: Wall and Door Sizes
+
+[NameBarSetPlan]
+de: Plan: Raum- und Wegwahl
+en: Plan: Room and Route Choice
+
+[HelpPickSign]
+de: Zeichen und Bauteile w\212hlen
+en: Choose signs and building elements
+
+[HelpPickFrame]
+de: Plan einrichten
+en: Set up plan
+
+[HelpPickWall]
+de: Wanddicke w\212hlen
+en: Choose wall thickness
+
+[HelpPickDoor]
+de: T\237rart und T\237rbreite w\212hlen
+en: Choose door type and door width
+
+[HelpPickWindow]
+de: Fensterbreite w\212hlen
+en: Choose window width
+
+[HelpPickName]
+de: Raumnamen w\212hlen
+en: Choose room name
+
+[HelpPickFloor]
+de: Fluchtfl\212che w\212hlen: Flur oder Treppenraum
+en: Choose escape area: corridor or stairwell
+
+[HelpPickRoute]
+de: Breite des Fluchtwegs w\212hlen
+en: Choose width of escape route
+
+# ---- gsym.goh ----
+
+[StrSyms]
+de: Notausgang, nach links
+de: Notausgang, nach rechts
+de: Richtungspfeil Rettungsweg
+de: Sammelstelle
+de: Erste Hilfe
+de: Notruftelefon
+de: Arzt
+de: Defibrillator (AED)
+de: Augensp\237leinrichtung
+de: Notdusche
+de: Krankentrage
+de: Notausstieg mit Fluchtleiter
+de: Rettungsausstieg
+de: Vorl\212ufige Evakuierungsstelle
+de: Evakuierungsstuhl
+de: Standort
+de: Feuerl\232scher
+de: L\232schschlauch
+de: Feuerleiter
+de: Mittel zur Brandbek\212mpfung
+de: Brandmelder
+de: Brandmeldetelefon
+de: L\232schdecke
+de: Richtungspfeil Brandschutz
+de: Aufzug im Brandfall nicht benutzen
+de: Keine offene Flamme
+de: Mit Wasser l\232schen verboten
+de: Allgemeines Warnzeichen
+de: Elektrische Spannung
+de: Feuergef\212hrliche Stoffe
+de: Brandf\232rdernde Stoffe
+de: Gasflaschen
+de: Radioaktive Stoffe
+de: Biogef\212hrdung
+de: \200tzende Stoffe
+de: Treppe, gerade
+de: Treppe, mit Podest
+de: Treppe, gewendelt
+de: Rampe
+de: Aufzug
+de: St\237tze
+de: Schornstein
+de: Heizkessel
+de: Nordpfeil
+de: Geb\212udeeingang
+de: Auto
+de: Baum
+de: Hecke
+de: Schreibtisch
+de: Eckschreibtisch
+de: B\237rostuhl
+de: Besprechung, 8 St\237hle
+de: Esstisch, 4 St\237hle
+de: Esstisch, 6 St\237hle
+de: Runder Tisch, 4 St\237hle
+de: Schulbank, 2 St\237hle
+de: Stuhlreihe
+de: Stuhl
+de: Schrank
+de: Regal
+de: Theke
+de: Sofa
+de: Bett
+de: Doppelbett
+de: K\237chenzeile
+de: Herd
+de: WC
+de: Waschbecken
+de: Dusche
+de: Badewanne
+de: Werkbank
+de: Maschine
+en: Emergency exit, to the left
+en: Emergency exit, to the right
+en: Escape route direction arrow
+en: Assembly point
+en: First aid
+en: Emergency telephone
+en: Doctor
+en: Defibrillator (AED)
+en: Eyewash station
+en: Safety shower
+en: Stretcher
+en: Emergency window with escape ladder
+en: Rescue window
+en: Temporary refuge
+en: Evacuation chair
+en: You are here
+en: Fire extinguisher
+en: Fire hose reel
+en: Fire ladder
+en: Fire-fighting equipment
+en: Fire alarm call point
+en: Fire emergency telephone
+en: Fire blanket
+en: Fire equipment direction arrow
+en: Do not use lift in the event of fire
+en: No open flame
+en: Do not extinguish with water
+en: General warning sign
+en: Electricity
+en: Flammable material
+en: Oxidizing substance
+en: Gas cylinders
+en: Radioactive material
+en: Biological hazard
+en: Corrosive substance
+en: Stairs, straight
+en: Stairs, with landing
+en: Stairs, spiral
+en: Ramp
+en: Lift
+en: Column
+en: Chimney
+en: Boiler
+en: North arrow
+en: Building entrance
+en: Car
+en: Tree
+en: Hedge
+en: Desk
+en: Corner desk
+en: Office chair
+en: Meeting table, 8 chairs
+en: Dining table, 4 chairs
+en: Dining table, 6 chairs
+en: Round table, 4 chairs
+en: School desk, 2 chairs
+en: Row of chairs
+en: Chair
+en: Cupboard
+en: Shelves
+en: Counter
+en: Sofa
+en: Bed
+en: Double bed
+en: Kitchen unit
+en: Cooker
+en: Toilet
+en: Washbasin
+en: Shower
+en: Bathtub
+en: Workbench
+en: Machine

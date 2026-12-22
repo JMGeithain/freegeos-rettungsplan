@@ -1,0 +1,87 @@
+ESCAPE PLAN HELP - PROPOSAL
+===========================
+
+Write in GeoWrite and convert to the FreeGEOS help "Escape Plan Help"
+(USERDATA\HELP). Context of the first page: TOC. The program calls TOC
+(help button in the main window). References "(page ...)" become
+hyperlinks.
+
+--------------------------------------------------------------------
+Page TOC: Escape Plan
+--------------------------------------------------------------------
+Use Escape Plan to draw escape and evacuation plans.
+
+  - Set up the plan (page FRAME)
+  - Draw the floor plan (page FLOORPLAN)
+  - Escape routes and escape areas (page ROUTE)
+  - Signs, building elements, You are here (page SIGNS)
+  - Legend and check (page CHECK)
+  - Rotate, scale, print (page OUTPUT)
+  - Tool bars (page BARS)
+  - Draw as in GeoDraw (page DRAW)
+
+--------------------------------------------------------------------
+Page FRAME: Set up the plan
+--------------------------------------------------------------------
+The "Set up plan" icon opens the dialog. Choose the sheet: A3, or A4 for
+single rooms. Tick what is to appear on the plan and fill in the
+details. The emergency number appears in the instructions. You can open
+the dialog again at any time: the frame is replaced, the drawing is
+kept. Change the instructions with the text tool.
+
+--------------------------------------------------------------------
+Page FLOORPLAN: Draw the floor plan
+--------------------------------------------------------------------
+Room draws four walls at once, Wall draws single walls. Ends snap to
+walls. Click doors and windows onto a wall. For slanted walls switch off
+"Only draw at right angles" under Plan/Defaults. For exact sizes use
+"Room by dimensions" and "Wall by dimensions". Room name labels a room.
+
+--------------------------------------------------------------------
+Page ROUTE: Escape routes and escape areas
+--------------------------------------------------------------------
+Escape area: click in an enclosed corridor (light green) or stairwell
+(green; button with a choice next to it). Escape route: drag in the
+direction of escape. The next section joins on at the end.
+
+--------------------------------------------------------------------
+Page SIGNS: Signs, building elements, You are here
+--------------------------------------------------------------------
+The icon with the four signs opens the selection. Choose a group and a
+sign and click on the plan. Signs have a fixed size on paper, at least
+7 mm; building elements have real dimensions. "Rotation" applies to
+arrows and building elements. "You are here" marks the place where the
+plan is displayed; a new mark replaces the old one.
+
+--------------------------------------------------------------------
+Page CHECK: Legend and check
+--------------------------------------------------------------------
+"Update legend" enters all signs and colours used on the plan. "Check
+plan" compares the plan with formal requirements. MISSING: please add.
+Note: please judge for yourself. Before the plan is displayed, a
+competent person must check it on site.
+
+--------------------------------------------------------------------
+Page OUTPUT: Rotate, scale, print
+--------------------------------------------------------------------
+What is on the left at the display location must also be on the left of
+the plan. "Rotate plan" turns the drawing by 90 degrees; signs and texts
+stay upright. Afterwards check the direction of the emergency exit
+signs. When you change the scale, the program asks whether to convert
+the drawing. For A3 choose the paper under Options in the print dialog.
+
+--------------------------------------------------------------------
+Page DRAW: Draw as in GeoDraw
+--------------------------------------------------------------------
+All other tools and menus work as in GeoDraw. They also apply to walls,
+escape routes and signs. Use them to draw the site plan in the Overview
+plan box.
+
+--------------------------------------------------------------------
+Page BARS: Tool bars
+--------------------------------------------------------------------
+The tools for the plan form six small groups. Buttons with a dash next
+to them open a choice, for example the wall thickness. With
+Options/Customize Tool Bars you move each group to another bar or to the
+floating tool box. Drag the corner of the box to resize it: the groups
+wrap. Keep the arrangement with Options/Save Options.

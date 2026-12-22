@@ -1,5 +1,7 @@
 # Rettungsplan für FreeGEOS
 
+[English](README.en.md)
+
 Flucht- und Rettungspläne nach DIN ISO 23601 / ASR A1.3 zeichnen – unter
 FreeGEOS (PC/GEOS). Rettungsplan enthält die Werkzeuge, Menüs und Leisten von
 GeoDraw und dazu das Menü und die Leiste **Plan**.
@@ -19,6 +21,11 @@ GeoDraw und dazu das Menü und die Leiste **Plan**.
 `RETTPL.GEO` aus dem Ordner `fertig` in den Ordner `WORLD` der
 FreeGEOS-Installation kopieren, `RETTPLAN.000` (den *Beispielplan*) in den
 Ordner `DOCUMENT`. `RETTPLEC.GEO` ist die Fehlerprüf-Version für das EC-System.
+
+Die englische Ausgabe *Escape Plan* ist `ESCPL.GEO` (EC: `ESCPLEC.GEO`) mit dem
+Beispiel `EXAMPLE_.000`. Beide Ausgaben können nebeneinander installiert sein und
+öffnen gegenseitig ihre Pläne. Texte, die schon auf dem Plan stehen, behalten ihre
+Sprache; *Plan einrichten* und *Legende aktualisieren* schreiben sie neu.
 
 ## In sieben Schritten zum Plan
 
@@ -125,6 +132,7 @@ Fluchtwege und Zeichen. Keine Benutzerebenen, kein Vorlagen-Assistent.
   Zeichen, `garea.goh` Räume und ganzer Plan, `gobj.goh` Zeichenobjekte,
   `gdoc.goh` Dokument und Druck, `gcmd.goh` Befehle, `gmath.goh` Umrechnung.
 - `tools/make_zeichen.py` erzeugt die Zeichen, `tools/make_icon.py` die Symbole,
+  `tools/make_englisch.py` die englische Ausgabe,
   `tools/pruefe_tasten.py` prüft die unterstrichenen Buchstaben der Menüs.
 - Kennung RETP, Dokumente RETD, Hersteller-ID 16506.
 - Ausgangspunkt ist GeoGrundriss 1.0. Die Zeichen stammen aus
@@ -139,6 +147,18 @@ cp -r Rettungsplan $LOCAL_ROOT/Appl/Rettungsplan
 cd $LOCAL_ROOT/Appl/Rettungsplan
 mkmf && pmake depend
 pmake rettpl.geo rettplec.geo
+```
+
+Die englische Ausgabe entsteht aus demselben Quelltext. Ihre Texte stehen in
+`englisch/texte.txt`; fehlt dort einer oder wurde der deutsche geändert, bricht das
+Skript mit einer Meldung ab:
+
+```
+python3 tools/make_englisch.py
+cp -r EscapePlan $LOCAL_ROOT/Appl/EscapePlan
+cd $LOCAL_ROOT/Appl/EscapePlan
+mkmf && pmake depend
+pmake escpl.geo escplec.geo
 ```
 
 ---

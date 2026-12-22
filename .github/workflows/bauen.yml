@@ -52,9 +52,24 @@ jobs:
           pmake rettpl.geo | tee build-nc.log
           ls -la *.geo
 
+      - name: Englische Ausgabe (Escape Plan) bauen
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 tools/make_englisch.py
+          cp -r EscapePlan $LOCAL_ROOT/Appl/EscapePlan
+          cd $LOCAL_ROOT/Appl/EscapePlan
+          mkmf
+          pmake depend
+          pmake escplec.geo | tee build-ec.log
+          pmake escpl.geo | tee build-nc.log
+          ls -la *.geo
+
       - uses: actions/upload-artifact@v4
         with:
           name: rettungsplan-geo
           path: |
             ${{ env.LOCAL_ROOT }}/Appl/Rettungsplan/rettpl.geo
             ${{ env.LOCAL_ROOT }}/Appl/Rettungsplan/rettplec.geo
+            ${{ env.LOCAL_ROOT }}/Appl/EscapePlan/escpl.geo
+            ${{ env.LOCAL_ROOT }}/Appl/EscapePlan/escplec.geo
