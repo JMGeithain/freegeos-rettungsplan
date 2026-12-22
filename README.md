@@ -7,6 +7,7 @@ GeoDraw und dazu das Menü und die Leiste **Plan**.
 ![Beispielplan](bilder/plan.png)
 
 [Programmfenster](bilder/programm.png) · [Zeichen wählen](bilder/auswahl.png) ·
+[Schwebender Werkzeugkasten](bilder/werkzeugkasten.png) ·
 [Alle 32 ISO-Zeichen](bilder/zeichen.png) · [Beispielplan als PDF](fertig/Beispielplan.pdf)
 
 > **Wichtig:** Das Programm hilft beim Zeichnen und prüft formale Vorgaben. Ob
@@ -21,12 +22,12 @@ Ordner `DOCUMENT`. `RETTPLEC.GEO` ist die Fehlerprüf-Version für das EC-System
 
 ## In sieben Schritten zum Plan
 
-1. **Einrichten …**: Blatt (A3, für Einzelräume A4), Titel und Planangaben.
+1. **Plan einrichten**: Blatt (A3, für Einzelräume A4), Titel und Planangaben.
 2. **Raum**, **Wand**, **Tür**, **Fenster**: Grundriss zeichnen. Außenwände
    ab 17,5 cm, Innenwände dünner.
 3. **Fluchtfläche**: in Flur oder Treppenraum klicken, er wird grün.
 4. **Fluchtweg**: in Fluchtrichtung ziehen; Pfeile kommen von selbst.
-5. **Zeichen …**: Notausgang, Erste Hilfe, Feuerlöscher … setzen, dann den
+5. **Zeichen wählen**: Notausgang, Erste Hilfe, Feuerlöscher … setzen, dann den
    blauen **Standort**.
 6. *Plan → Legende aktualisieren*: Die Legende zeigt genau das, was auf dem
    Plan vorkommt.
@@ -48,6 +49,25 @@ Ordner `DOCUMENT`. `RETTPLEC.GEO` ist die Fehlerprüf-Version für das EC-System
 | Plan drehen | in 90-Grad-Schritten lagerichtig drehen; Zeichen und Texte bleiben aufrecht |
 | Plan zentrieren / ohne Rahmen markieren | Zeichnung ausrichten oder als Ganzes bearbeiten |
 | Maßstab | 1:20 bis 1:350, rechnet auf Wunsch um |
+
+## Werkzeuggruppen
+
+Die Werkzeuge der Leiste Plan bestehen aus sechs kleinen Gruppen. Mit
+*Optionen → Werkzeugleisten einrichten* lässt sich jede in eine andere Leiste
+oder in den schwebenden Werkzeugkasten legen; einzelne Werkzeuge lassen sich
+ausblenden. Zwischen den Gruppen bricht jede Leiste um.
+*Optionen → Einstellungen sichern* merkt sich die Anordnung.
+
+| Gruppe | Inhalt |
+|---|---|
+| Wände, Türen, Fenster | Wand, Raum, Tür, Fenster |
+| Fluchtweg und Zeichen | Fluchtfläche, Fluchtweg, Zeichen, Standort |
+| Raumname und Maß | Raumname, Maß |
+| Zeichen, Einrichten | Zeichenauswahl und *Plan einrichten* öffnen |
+| Wand- und Türmaße | Auswahl: Wanddicke, Türart und -breite, Fensterbreite |
+| Raum- und Wegwahl | Auswahl: Raumname, Flur/Treppenraum, Fluchtwegbreite |
+
+Die Statuszeile zeigt die eingestellte Vorgabe in eckigen Klammern.
 
 ## Umgesetzte Vorgaben
 
@@ -88,10 +108,19 @@ Schriften und Absätze; Lineale, Gitter, Hilfslinien; Grafik importieren und
 exportieren; Blattgröße, Drucken. Alle diese Befehle wirken auch auf Wände,
 Fluchtwege und Zeichen. Keine Benutzerebenen, kein Vorlagen-Assistent.
 
+## Änderungen
+
+- **1.1** Werkzeuge der Leiste Plan als sechs Gruppen für „Werkzeugleisten
+  einrichten“ und den schwebenden Werkzeugkasten; Symbole statt Textfelder für
+  Zeichen, Einrichten, Wand, Tür, Fenster, Raum, Fläche und Fluchtweg; aktuelle
+  Vorgabe in der Statuszeile. Eine in 1.0 gesicherte Leistenanordnung beginnt
+  einmal wieder mit der Voreinstellung.
+- **1.0** erste Fassung
+
 ## Technik
 
 - `rettpl.goc` Klassen und Oberfläche, `gdraw.goh` GeoDraw-Teil, `gplan.goh`
-  Menü/Leiste/Dialoge Plan, `gframe.goh` Rahmen, Legende, Prüfung, `gtool.goh`
+  Menü und Dialoge Plan, `gbar.goh` Werkzeuggruppen, `gframe.goh` Rahmen, Legende, Prüfung, `gtool.goh`
   Mauswerkzeuge, `gsym.goh` Zeichen und Bauteile, `gzeich.goh` Polygone der
   Zeichen, `garea.goh` Räume und ganzer Plan, `gobj.goh` Zeichenobjekte,
   `gdoc.goh` Dokument und Druck, `gcmd.goh` Befehle, `gmath.goh` Umrechnung.

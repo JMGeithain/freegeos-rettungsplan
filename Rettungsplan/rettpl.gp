@@ -1,6 +1,6 @@
 ##############################################################################
 #
-#  PROJEKT:   Rettungsplan 1.0 fuer FreeGEOS
+#  PROJEKT:   Rettungsplan 1.1 fuer FreeGEOS
 #  DATEI:     rettpl.gp  -  Geode-Parameter fuer den GLUE-Linker
 #
 ##############################################################################
@@ -44,6 +44,7 @@ resource AttributeMenuUI ui-object
 resource TextMenuUI     ui-object
 resource ToolBarsUI     ui-object
 resource PlanUI         ui-object
+resource PlanBarUI      ui-object
 resource PlanDlgUI      ui-object
 resource PrevUI         ui-object
 resource ICONRESOURCE   lmem read-only shared
@@ -53,6 +54,12 @@ resource SignData2      lmem read-only shared
 resource DocGroupUI     object
 resource DocTempUI      object read-only shared
 resource DispTempUI     ui-object read-only shared
+resource BarBuildUI     ui-object read-only shared
+resource BarRouteUI     ui-object read-only shared
+resource BarTextUI      ui-object read-only shared
+resource BarDialogUI    ui-object read-only shared
+resource BarSetWallUI   ui-object read-only shared
+resource BarSetPlanUI   ui-object read-only shared
 resource BodyTempUI     object read-only shared
 
 resource DocCode        code read-only shared
@@ -64,6 +71,7 @@ resource ToolCode       code read-only shared
 resource BuildCode      code read-only shared
 resource CmdCode        code read-only shared
 resource FrameCode      code read-only shared
+resource BarCode        code read-only shared
 
 # Klassen, die in der Dokumentdatei stehen (Reihenfolge nicht aendern)
 export GBodyClass
@@ -73,3 +81,4 @@ export GDocumentClass
 export GDisplayClass
 export GHeadClass
 export GPrevClass
+export GBarClass

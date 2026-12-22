@@ -17,12 +17,13 @@ Mit Rettungsplan zeichnen Sie Flucht- und Rettungspläne.
   - Zeichen, Bauteile, Standort (Seite ZEICHEN)
   - Legende und Prüfung (Seite PRUEFEN)
   - Drehen, Maßstab, Drucken (Seite AUSGABE)
+  - Werkzeugleisten (Seite LEISTEN)
   - Zeichnen wie in GeoDraw (Seite ZEICHNEN)
 
 --------------------------------------------------------------------
 Seite RAHMEN: Plan einrichten
 --------------------------------------------------------------------
-"Einrichten..." öffnet den Dialog. Wählen Sie das Blatt: DIN A3, für
+Das Symbol "Plan einrichten" öffnet den Dialog. Wählen Sie das Blatt: DIN A3, für
 einzelne Räume auch DIN A4. Kreuzen Sie an, was auf dem Plan stehen soll,
 und füllen Sie die Angaben aus. Die Notrufnummer erscheint in den
 Verhaltensregeln. Sie können den Dialog jederzeit wieder aufrufen: der
@@ -42,13 +43,13 @@ Raumname beschriften Sie einen Raum.
 Seite FLUCHTWEG: Fluchtwege und Fluchtflächen
 --------------------------------------------------------------------
 Fluchtfläche: Klicken Sie in einen geschlossenen Flur (hellgrün) oder
-Treppenraum (grün, unter "Fläche" wählen). Fluchtweg: Ziehen Sie in
+Treppenraum (grün; Knopf mit Auswahl daneben). Fluchtweg: Ziehen Sie in
 Fluchtrichtung. Das nächste Stück schließt am Ende an.
 
 --------------------------------------------------------------------
 Seite ZEICHEN: Zeichen, Bauteile, Standort
 --------------------------------------------------------------------
-"Zeichen..." öffnet die Auswahl. Wählen Sie Gruppe und Zeichen und klicken
+Das Symbol mit den vier Zeichen öffnet die Auswahl. Wählen Sie Gruppe und Zeichen und klicken
 Sie in den Plan. Zeichen haben eine feste Größe auf dem Papier, mindestens
 7 mm; Bauteile haben wirkliche Maße. "Drehung" wirkt auf Pfeile und
 Bauteile. Der Standort ist der Ort, an dem der Plan hängt; ein neuer
@@ -77,3 +78,13 @@ Seite ZEICHNEN: Zeichnen wie in GeoDraw
 Alle übrigen Werkzeuge und Menüs arbeiten wie in GeoDraw. Sie wirken auch
 auf Wände, Fluchtwege und Zeichen. Den Lageplan im Feld Übersichtsplan
 zeichnen Sie mit diesen Werkzeugen.
+
+--------------------------------------------------------------------
+Seite LEISTEN: Werkzeugleisten
+--------------------------------------------------------------------
+Die Werkzeuge für den Plan bilden sechs kleine Gruppen. Knöpfe mit einem
+Strich daneben klappen eine Auswahl auf, zum Beispiel die Wanddicke. Mit
+Optionen/Werkzeugleisten einrichten legen Sie jede Gruppe in eine andere
+Leiste oder in den schwebenden Werkzeugkasten. Ziehen Sie den Kasten an
+der Ecke größer oder kleiner: die Gruppen brechen um. Sichern Sie die
+Anordnung mit Optionen/Einstellungen sichern.

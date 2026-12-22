@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Rettungsplan 1.0 fuer FreeGEOS
+ *  PROJEKT:   Rettungsplan 1.1 fuer FreeGEOS
  *  DATEI:     gcmd.goh  -  Befehle aus Menue und Leiste "Plan" und
  *                          aus den Dialogen (Prozess-Thread)
  *
@@ -19,13 +19,51 @@
     SetTool((numSelections == 0) ? T_NONE : selection);
 }
 
-@method GProcessClass, MSG_GP_SET_WALL       { wallMm = selection; }
-@method GProcessClass, MSG_GP_SET_DOOR_KIND  { doorKind = selection; }
-@method GProcessClass, MSG_GP_SET_DOOR_WIDTH { doorMm = selection; }
-@method GProcessClass, MSG_GP_SET_WIN_WIDTH  { winMm = selection; }
-@method GProcessClass, MSG_GP_SET_NAME       { roomName = selection; }
-@method GProcessClass, MSG_GP_SET_ROUTE      { routeMm = selection; }
-@method GProcessClass, MSG_GP_SET_FLOOR      { floorKind = selection; }
+@method GProcessClass, MSG_GP_SET_WALL
+{
+    wallMm = selection;
+    StatusPreset(0, T_WALL);
+}
+
+@method GProcessClass, MSG_GP_SET_DOOR_KIND
+{
+    char buf[60];
+
+    doorKind = selection;
+    PutField(PutField(buf, @StrPreset, 6), @StrDoors, doorKind);
+    Status(buf);
+}
+
+@method GProcessClass, MSG_GP_SET_DOOR_WIDTH
+{
+    doorMm = selection;
+    StatusPreset(1, T_DOOR);
+}
+
+@method GProcessClass, MSG_GP_SET_WIN_WIDTH
+{
+    winMm = selection;
+    StatusPreset(2, T_WINDOW);
+}
+
+@method GProcessClass, MSG_GP_SET_NAME
+{
+    roomName = selection;
+    StatusPreset(3, T_AREA);
+}
+
+@method GProcessClass, MSG_GP_SET_FLOOR
+{
+    floorKind = selection;
+    StatusPreset(4, T_FLOOR);
+}
+
+@method GProcessClass, MSG_GP_SET_ROUTE
+{
+    routeMm = selection;
+    StatusPreset(5, T_ROUTE);
+}
+
 @method GProcessClass, MSG_GP_SET_SNAP       { snapMm = selection; }
 @method GProcessClass, MSG_GP_SET_OPTS       { opts = selectedBooleans; }
 

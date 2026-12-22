@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Rettungsplan 1.0 fuer FreeGEOS
+ *  PROJEKT:   Rettungsplan 1.1 fuer FreeGEOS
  *  DATEI:     gdraw.goh  -  alles, was GeoDraw kann
  *
  *  GeoDraw ist im Kern eine Sammlung von GEOS-Steuerungen (Controllern)
@@ -49,7 +49,8 @@
 @chunk optr GDEnableList[] = {
     @GDPrintControl, @GDPageSizeControl, @GDTransformMenu, @GDArrangeMenu,
     @GDAttrMenu, @GDSearchControl, @GDSpellControl, @GDImpexGroup,
-    @GPPlanMenu, @GPPlanBar
+    @GPPlanMenu, @GBarBuild, @GBarRoute, @GBarText,
+    @GBarDialog, @GBarSetWall, @GBarSetPlan
 };
 
 /* Grafik importieren/exportieren (PCX, GIF, JPEG, WMF, EPS ...) */
@@ -264,6 +265,11 @@
     GI_visMoniker = 'W', "Werkzeugleisten einrichten";
     GII_visibility = GIV_DIALOG;
     GTCI_toolboxList = @GDToolboxList;
+    /* eigener Abschnitt in GEOS.INI: Dort stehen nur Nummern. Kommt eine
+     * Leiste oder Gruppe dazu, muss der Abschnitt einen neuen Namen
+     * bekommen, sonst wuerden alte Angaben falsch gelesen. */
+    ATTR_GEN_USES_HIERARCHICAL_INIT_FILE_CATEGORY;
+    ATTR_GEN_INIT_FILE_CATEGORY = "Rettungsplan Leisten 11";
     GTCI_toolGroupList = @GDToolGroupList;
 }
 @chunk ToolboxInfo GDToolboxList[] = {
@@ -271,12 +277,14 @@
     { @GDLeftBar, @GDLeftBarName },
     { @GDRightBar, @GDRightBarName },
     { @GDBottomBar, @GDBottomBarName },
-    { @GDFloatingToolbox, @GDFloatBarName }
+    { @GDFloatingToolbox, @GDFloatBarName },
+    { @GPPlanBar, @GPPlanBarName }
 };
 @chunk char GDTopBarName[]    = "\206ber dem Plan";
 @chunk char GDLeftBarName[]   = "Links";
 @chunk char GDRightBarName[]  = "Rechts";
 @chunk char GDBottomBarName[] = "Unter dem Plan";
+@chunk char GPPlanBarName[]   = "Leiste Plan";
 @chunk char GDFloatBarName[]  = "Schwebender Werkzeugkasten";
 @chunk ToolGroupInfo GDToolGroupList[] = {
     { @GDDocTools }, { @GDPrintTools }, { @GDEditTools }, { @GDViewTools },
@@ -285,7 +293,9 @@
     { @GDLineColorTools }, { @GDBothColorTools }, { @GDLineAttrTools },
     { @GDTextColorTools }, { @GDStyleTools }, { @GDGroupTools },
     { @GDDepthTools }, { @GDFlipTools }, { @GDJustTools }, { @GDFontTools },
-    { @GDTextStyleTools }, { @GDSizeTools }
+    { @GDTextStyleTools }, { @GDSizeTools },
+    { @GBarBuildTools }, { @GBarRouteTools }, { @GBarTextTools },
+    { @GBarDialogTools }, { @GBarSetWallTools }, { @GBarSetPlanTools }
 };
 @object GenInteractionClass GDSaveResetGroup = {
     GI_comp = @GDSaveOptions, @GDResetOptions;

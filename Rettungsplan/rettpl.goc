@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Rettungsplan 1.0 fuer FreeGEOS
+ *  PROJEKT:   Rettungsplan 1.1 fuer FreeGEOS
  *  DATEI:     rettpl.goc  -  Hauptdatei: Typen, Klassen, Variablen,
  *                            Programm- und Dokumentobjekte
  *
@@ -37,6 +37,7 @@
  *    rettpl.goc   diese Datei
  *    gdraw.goh    Oberflaeche: alles aus GeoDraw (Menues, Leisten)
  *    gplan.goh    Oberflaeche: Menue und Leiste "Plan", Dialoge, Texte
+ *    gbar.goh     Leiste "Plan": Werkzeuggruppen fuer GenToolControl
  *    gdoc.goh     Dokument: anlegen, oeffnen, Lineale, Blatt, Drucken
  *    gmath.goh    Meter <-> Punkte, Laengen, Zahlen als Text
  *    gobj.goh     Zeichenobjekte erzeugen und wiederfinden
@@ -120,6 +121,14 @@
 #define T_ROUTE         8               /* Fluchtweg ziehen */
 #define T_FLOOR         9               /* Raum als Fluchtflaeche anlegen */
 #define T_YOU           10              /* Standort des Betrachters */
+
+/* ---- Werkzeuggruppen, siehe gbar.goh ---- */
+#define BK_BUILD        0
+#define BK_ROUTE        1
+#define BK_TEXT         2
+#define BK_DIALOG       3
+#define BK_SETWALL      4
+#define BK_SETPLAN      5
 
 /* ---- Tuerarten ---- */
 #define DK_SINGLE       0               /* Drehtuer */
@@ -303,12 +312,19 @@ typedef struct {
     @instance word GVI_h = 0;
 @endc;
 
+/* Steuerung einer Werkzeuggruppe der Leiste "Plan" (gbar.goh) */
+@class GBarClass, GenControlClass;
+    @message void MSG_GBR_SHOW_TOOL(word tool = cx);
+    @instance word GBRI_kind = BK_BUILD;
+@endc;
+
 @classdecl GProcessClass, neverSaved;
 @classdecl GDocumentClass;
 @classdecl GDisplayClass;
 @classdecl GBodyClass;
 @classdecl GHeadClass;
 @classdecl GPrevClass;
+@classdecl GBarClass;
 
 /***********************************************************************
  *              Globale Variablen (Prozess-Thread)
@@ -386,7 +402,9 @@ static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
         @GDSizeControl, @GDCharFG, @GDFontAttr, @GDCharBG, @GDJustControl,
         @GDParaSpacing, @GDLineSpacing, @GDParaBG, @GDMargins, @GDTabs,
         @GDDefTabs, @GDBorder, @GDBorderColor, @GDHyphen, @GDTextStyles,
-        @GDSpellControl, @GDSearchControl;
+        @GDSpellControl, @GDSearchControl,
+        @GBarBuild, @GBarRoute, @GBarText, @GBarDialog,
+        @GBarSetWall, @GBarSetPlan;
     ATTR_GEN_INIT_FILE_CATEGORY = "Rettungsplan";
     ATTR_GEN_APPLICATION_PRINT_CONTROL = @GDPrintControl;
     ATTR_GEN_HELP_FILE = "Rettungsplan Hilfe";
@@ -417,7 +435,9 @@ static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
               @GDTextMenu, @GDDisplayControl,
               @GDTopBar, @GPPlanBar, @GDMiddle, @GPStatusLine, @GDBottomBar,
               @GDGrObjToolControl, @GDBitmapToolControl, @GDAboutDialog,
-              @GPFrameDialog, @GPCheckDialog;
+              @GPFrameDialog, @GPCheckDialog,
+              @GBarBuild, @GBarRoute, @GBarText, @GBarDialog,
+              @GBarSetWall, @GBarSetPlan;
     HINT_PRIMARY_FULL_SCREEN;
     HINT_CUSTOM_CHILD_SPACING = (SST_PIXELS | 2);
     ATTR_GEN_HELP_CONTEXT = "TOC";
@@ -448,7 +468,7 @@ static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
 }
 @object GenGlyphClass GDAbout1 = { GI_visMoniker = "Rettungsplan"; }
 @object GenGlyphClass GDAbout3 = { GI_visMoniker = "Flucht- und Rettungspl\212ne nach DIN ISO 23601"; }
-@object GenGlyphClass GDAbout2 = { GI_visMoniker = "Version 1.0"; }
+@object GenGlyphClass GDAbout2 = { GI_visMoniker = "Version 1.1"; }
 @object GenGlyphClass GDAboutLogo = { GI_visMoniker = list { @MAboutLogo }; }
 @object GenGlyphClass GDAbout4 = { GI_visMoniker = "2026 \251 by M\232llerjaner"; }
 @object GenGlyphClass GDAbout5 = { GI_visMoniker = "Johannes M\232ller, Syhra"; }
@@ -463,6 +483,7 @@ static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
 
 @include "gdraw.goh"
 @include "gplan.goh"
+@include "gbar.goh"
 
 /***********************************************************************
  *              Dokumentgruppe und Werkzeugkopf (Prozess-Thread)

@@ -6,7 +6,7 @@ Programmsymbol: ein Fluchtplan mit gruener Kopfleiste, hellgruenem Flur,
 Pfeil ins Freie, blauem Standort und rotem Loeschgeraet.
 Dokumentsymbol: derselbe Plan kleiner auf einem Blatt mit Eselsohr und
 zwei Blaettern dahinter.
-Werkzeuge: 19x15-Bilder, unten als Zeichenbild (ein Buchstabe je Punkt).
+Werkzeuge (GTool...) und Knoepfe mit Auswahl (GPick...): 19x15-Bilder, unten als Zeichenbild (ein Buchstabe je Punkt).
 
 Erzeugt Rettungsplan/gicon.goh und Vorschaubilder in icon/.
 Aufruf:  python3 make_icon.py"""
@@ -115,6 +115,134 @@ def doc_icon(W, H):
 CH = {'.': T, '#': BLACK, 'g': DGRAY, 'h': LGRAY, 'b': LBLUE, 'c': LCYAN,
       'r': 4, 'G': GREEN, 'l': LGREEN, 'B': BLUE, 'o': BROWN, 'w': WHITE, 'y': YELLOW}
 TOOLS = {
+ 'GPickSign': """
+...................
+.GGGGGGGG.rrrrrrrr.
+.GGGwwGGG.rrwwrrrr.
+.GGGwwGGG.rrwwrwrr.
+.GwwwwwwG.rwwwrwwr.
+.GGGwwGGG.rwwwwwwr.
+.GGGwwGGG.rwwwrwrr.
+...................
+.yyyy##yyy.wwBwww..
+.yyyy##yyy.wBBBww..
+.yyyy##yyy.BBBBBw..
+.yyyyyyyyy.BBBBBw..
+.yyyy##yyy.wBBBww..
+.yyyyyyyyy.wwBwww..
+...................""",
+ 'GPickFrame': """
+...................
+.#################.
+.#GGGGGGGGGGGGGGG#.
+.#GGwwwwwwwwwwGGG#.
+.#GGGGGGGGGGGGGGG#.
+.#wwwwwwwwww#rrrr#.
+.#wwwwwwwwww#wwww#.
+.#w########w#wggw#.
+.#w#llllll#w#wwww#.
+.#w#llllll#w#GGGG#.
+.#w########w#wggw#.
+.#wwwwwwwwww#wwww#.
+.#wwwwwwwwww#wggw#.
+.#################.
+...................""",
+ 'GPickWall': """
+...................
+.############......
+.############..r...
+.############.rrr..
+.############..r...
+.############..r...
+.############..r...
+.############.rrr..
+.############..r...
+...................
+...................
+.############..r...
+.############.rrr..
+.############..r...
+...................""",
+ 'GPickDoor': """
+.....o.............
+.....oogg..........
+.....o...gg........
+.....o.....g.......
+.....o......g......
+.....o.......g.....
+.....o.......g.....
+######.......######
+######.......######
+######.......######
+...................
+.....r.......r.....
+.....rrrrrrrrr.....
+.....r.......r.....
+...................""",
+ 'GPickWindow': """
+...................
+...................
+######bbbbbbb######
+######ccccccc######
+######bbbbbbb######
+######ccccccc######
+######bbbbbbb######
+...................
+...................
+.....r.......r.....
+.....rrrrrrrrr.....
+.....r.......r.....
+...................
+...................
+...................""",
+ 'GPickName': """
+...................
+.#################.
+.#wwwwwwwwwwwwwww#.
+.#wBwwgggggggggww#.
+.#wwwwwwwwwwwwwww#.
+.#BBBBBBBBBBBBBBB#.
+.#BwBBwwwwwwwBBBB#.
+.#BBBBBBBBBBBBBBB#.
+.#wwwwwwwwwwwwwww#.
+.#wBwwggggggggwww#.
+.#wwwwwwwwwwwwwww#.
+.#wBwwgggggggwwww#.
+.#wwwwwwwwwwwwwww#.
+.#################.
+...................""",
+ 'GPickFloor': """
+...................
+.#################.
+.#lllllll#GGGGGGG#.
+.#lllllll#GGGGGGG#.
+.#lllllll#########.
+.#lllllll#GGGGGGG#.
+.#lllllll#GGGGGGG#.
+.#lllllll#########.
+.#lllllll#GGGGGGG#.
+.#lllllll#GGGGGGG#.
+.#lllllll#########.
+.#lllllll#GGGGGGG#.
+.#lllllll#GGGGGGG#.
+.#################.
+...................""",
+ 'GPickRoute': """
+...................
+...................
+llllllllllllll.rrr.
+llllllllllllll..r..
+lllllllllGllll..r..
+llllllllllGlll..r..
+lllllllllllGll..r..
+lGGGGGGGGGGGGl..r..
+lllllllllllGll..r..
+llllllllllGlll..r..
+lllllllllGllll..r..
+llllllllllllll..r..
+llllllllllllll.rrr.
+...................
+...................""",
  'GToolYou': """
 ...................
 .......BBBBB.......

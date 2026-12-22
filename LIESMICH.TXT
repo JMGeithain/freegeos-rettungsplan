@@ -1,4 +1,4 @@
-RETTUNGSPLAN 1.0 FÜR FREEGEOS
+RETTUNGSPLAN 1.1 FÜR FREEGEOS
 =============================
 
 Flucht- und Rettungspläne nach DIN ISO 23601 / ASR A1.3 zeichnen.
@@ -11,14 +11,21 @@ INSTALLATION
   RETTPLAN.000 (Beispielplan) in den Ordner DOCUMENT kopieren.
 
 SCHRITT FÜR SCHRITT
-  1. Einrichten...: Blatt, Titel und Planangaben.
+  1. Plan einrichten: Blatt, Titel und Planangaben.
   2. Raum, Wand, Tür, Fenster: Grundriss zeichnen.
   3. Fluchtfläche: in Flur oder Treppenraum klicken.
   4. Fluchtweg: in Fluchtrichtung ziehen.
-  5. Zeichen...: Zeichen wählen, in den Plan klicken. Standort setzen.
+  5. Zeichen wählen: Zeichen wählen, in den Plan klicken. Standort setzen.
   6. Menü Plan/Legende aktualisieren.
   7. Menü Plan/Plan prüfen, danach drucken.
   Esc oder ein zweiter Klick auf das Werkzeug führt zum Zeiger zurück.
+
+WERKZEUGE
+  Die Leiste Plan besteht aus sechs Gruppen. Optionen/Werkzeugleisten
+  einrichten legt sie in eine andere Leiste oder in den schwebenden
+  Werkzeugkasten. Danach Optionen/Einstellungen sichern.
+  Solange der Dialog offen ist, wählt ein Klick auf ein Werkzeug nur
+  dessen Gruppe aus.
 
 GUT ZU WISSEN
   Gleich im endgültigen Maßstab zeichnen, sonst werden Wände beim

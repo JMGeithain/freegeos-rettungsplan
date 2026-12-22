@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Rettungsplan 1.0 fuer FreeGEOS
+ *  PROJEKT:   Rettungsplan 1.1 fuer FreeGEOS
  *  DATEI:     gtool.goh  -  Werkzeuge: Maus, Fangen, Vorschau, Einsetzen
  *
  *  Ablauf eines Zugs:
@@ -51,13 +51,51 @@ Status(char *s)
     @call GPStatus::MSG_GEN_REPLACE_VIS_MONIKER_TEXT(s, VUM_NOW);
 }
 
-/* Erklaerung zum gewaehlten Werkzeug */
+/* eingestellte Vorgabe zu einem Werkzeug anhaengen, z.B. "24 cm" */
+static char *
+PutPreset(char *p, word t)
+{
+    word mm;
+
+    switch (t) {
+        case T_AREA:  return PutField(p, @StrRooms, roomName);
+        case T_FLOOR: return PutField(p, @StrRooms, floorKind + 1);
+        case T_DOOR:   mm = doorMm; break;
+        case T_WINDOW: mm = winMm; break;
+        case T_ROUTE:  mm = routeMm; break;
+        default:       mm = wallMm; break;
+    }
+    p = PutN(p, mm / 10, 1);
+    if (mm % 10) {
+        p = PutS(p, ",");
+        p = PutN(p, mm % 10, 1);
+    }
+    return PutS(p, " cm");
+}
+
+/* Erklaerung zum gewaehlten Werkzeug, davor seine Vorgabe */
 static void
 StatusHint(void)
 {
-    char buf[200];
+    char buf[220], *p = buf;
 
-    PutField(buf, @StrHints, curTool);
+    if (curTool != T_NONE && curTool != T_SYMBOL && curTool != T_YOU && curTool != T_DIM &&
+        !(curTool == T_AREA && !roomName)) {
+        p = PutS(p, "[");
+        p = PutPreset(p, curTool);
+        p = PutS(p, "]  ");
+    }
+    PutField(p, @StrHints, curTool);
+    Status(buf);
+}
+
+/* Eine Vorgabe wurde geaendert: neuen Wert zeigen (n: Wort in StrPreset) */
+static void
+StatusPreset(word n, word t)
+{
+    char buf[80];
+
+    PutPreset(PutField(buf, @StrPreset, n), t);
     Status(buf);
 }
 
@@ -1034,12 +1072,13 @@ SetTool(word t)
         toolBusy = TRUE;                        /* GHeadClass soll schweigen */
         @call GDHead::MSG_GH_SET_CURRENT_TOOL((ClassStruct *) &PointerClass, 0);
         toolBusy = FALSE;
-        @send GPToolList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(t, FALSE);
         @send GPToolList2::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(t, FALSE);
     } else {
-        @send GPToolList::MSG_GEN_ITEM_GROUP_SET_NONE_SELECTED(FALSE);
         @send GPToolList2::MSG_GEN_ITEM_GROUP_SET_NONE_SELECTED(FALSE);
     }
+    @send GBarBuild::MSG_GBR_SHOW_TOOL(t);
+    @send GBarRoute::MSG_GBR_SHOW_TOOL(t);
+    @send GBarText::MSG_GBR_SHOW_TOOL(t);
     StatusHint();
 }
 
