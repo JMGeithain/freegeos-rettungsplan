@@ -14,11 +14,26 @@
 /***********************************************************************
  *              Werkzeug und Einstellungen
  ***********************************************************************/
+/* Lesehilfe: Hier laufen alle Befehle aus Menue, Leiste und Dialogen
+ * zusammen (Prozess-Thread). Die Oberflaeche in gplan.goh/gbar.goh
+ * schickt nur Nachrichten MSG_GP_...; jede Methode unten ist die
+ * Antwort auf eine davon. Der augenblickliche Stand (Werkzeug, Arten,
+ * Masse, Vorgaben) steht in den Variablen der Hauptdatei, nicht in
+ * den Objekten der Oberflaeche - darum muss der Prozess beide Seiten
+ * gleichstellen, wenn sich etwas aendert (MSG_GP_SYNC_UI).
+ * Fast jede Methode prueft zuerst gBody: Ohne offenes Blatt gibt es
+ * nichts zu tun, auch wenn ein Knopf noch bedienbar war. */
 @method GProcessClass, MSG_GP_SET_TOOL
 {
     SetTool((numSelections == 0) ? T_NONE : selection);
 }
 
+/* Die folgenden Methoden sind die Vorgaben: Wandstaerke, Tuerart und
+ * -breite, Fensterbreite, Raumname, Geschoss und Fluchtweg. Anders
+ * als bei blossen Zahlen schalten sie, wo es passt, gleich das
+ * zugehoerige Werkzeug ein (UseTool): Wer eine Tuerbreite waehlt,
+ * will eine Tuer setzen. Einrasten und Optionen werden nur gemerkt;
+ * benutzt wird alles beim naechsten Zug in gtool.goh. */
 @method GProcessClass, MSG_GP_SET_WALL
 {
     wallMm = selection;
@@ -119,6 +134,15 @@ ReadScale(void)
     return s;
 }
 
+/* Schritte beim Massstabwechsel: erst den alten Wert aus dem Blatt
+ * lesen (er gehoert zum Dokument und wird mitgespeichert), dann -
+ * nur wenn schon etwas gezeichnet ist - fragen, ob die Zeichnung
+ * umgerechnet werden soll. Abbrechen laesst alles beim alten und
+ * stellt die Auswahl in Menue und Leiste zurueck. Erst danach wird
+ * der neue Wert ueberall eingetragen: ins Blatt (mitgespeichert),
+ * ins Gitter und in die Oberflaeche; wo es einen Plankopf gibt,
+ * wird auch der neu gezeichnet. Die Rueckgaengig-Liste wird geleert,
+ * weil ihre alten Schritte zum neuen Massstab nicht mehr passen. */
 @method GProcessClass, MSG_GP_SET_SCALE
 {
     word old, ans;
@@ -182,6 +206,13 @@ VisibleCenter(FPt *c)
     c->y = PtFromMm(SnapMm(MmFromPt(c->y)));
 }
 
+/* Raum nach Mass: Die eingetippten lichten Masse (cm) werden in
+ * Millimeter und dann auf Wandmitten umgerechnet - darum kommt die
+ * Wandstaerke dazu, sonst waere der Raum innen um eine Wand zu klein.
+ * Platz ist die Mitte des sichtbaren Ausschnitts (VisibleCenter
+ * rastet sie ein); AddRoom zeichnet die vier Waende, Deselect nimmt
+ * die Markierung weg, damit der neue Raum nicht gleich ausgewaehlt
+ * dasteht. */
 @method GProcessClass, MSG_GP_ROOM_APPLY
 {
     sdword w, h;
@@ -201,6 +232,11 @@ VisibleCenter(FPt *c)
     Deselect();
 }
 
+/* Wand nach Mass: Richtung aus der Auswahl oder frei als Winkel,
+ * Anfang am Ende der letzten Wand (haveLast/lastEnd) oder in der
+ * Ausschnittmitte. So laesst sich ein Geschoss aus einer Massliste
+ * eintippen. Das neue Ende wird fuer die naechste Wand gemerkt, die
+ * Wand entsteht in einem Rueckgaengig-Schritt. */
 @method GProcessClass, MSG_GP_WALL_APPLY
 {
     static const sbyte dirX[4] = { 1, 0, -1, 0 }, dirY[4] = { 0, 1, 0, -1 };
@@ -245,6 +281,12 @@ ShowSymbol(void)
     @send GPYPreview::MSG_GV_SHOW(symId, symW, symH);
 }
 
+/* Ablauf im Auswahlfenster: Gruppe waehlen fuellt die Liste neu
+ * (MSG_GP_SET_CATEGORY), die Liste fragt Namen zeilenweise ab
+ * (MSG_GP_SYM_QUERY), ein Klick waehlt das Stueck und uebernimmt seine
+ * uebliche Groesse in die Felder und die Vorschau. Erst der Klick ins
+ * Blatt setzt es ein (gtool.goh); hier wird nur die Vorgabe gestellt,
+ * darum schaltet SelectSymbol gleich das passende Werkzeug ein. */
 /* Stueck waehlen: uebliche Groesse uebernehmen, Werkzeug einschalten */
 static void _near
 SelectSymbol(word id, Boolean tool)
@@ -353,6 +395,12 @@ ShowField(optr field, word i)
 }
 
 /* Dialog oeffnen: Angaben zeigen, die schon auf dem Plan stehen */
+/* Plan einrichten, Oeffnen und Uebernehmen sind ein Paar: Beim
+ * Oeffnen werden Blatt, Titelzeile, Regeln, Legende und Planangaben,
+ * die schon auf dem Plan stehen, in den Dialog geholt; beim Ueber-
+ * nehmen liest MSG_GP_FRAME_APPLY alles zurueck und laesst den Rahmen
+ * neu zeichnen (gframe.goh). So geht beim blossen Ansehen nichts
+ * verloren, und Abbrechen aendert nichts. */
 @method GProcessClass, MSG_GP_OPEN_FRAME
 {
     TimerDateAndTime now;
@@ -461,6 +509,12 @@ ShowField(optr field, word i)
 /***********************************************************************
  *              Plan pruefen
  ***********************************************************************/
+/* Plan pruefen: Der Bericht wird in einen eigenen Speicherblock
+ * gebaut (CHECK_MAX Zeichen, auslagerbar statt auf dem knappen Heap),
+ * ins Textfeld des Berichtsfensters kopiert und der Block gleich
+ * wieder freigegeben. Erst dann oeffnet sich der Dialog, schon am
+ * Anfang stehend. Geprueft wird in der Pruef-Routine (gframe.goh);
+ * hier steht nur der Ablauf. */
 @method GProcessClass, MSG_GP_CHECK
 {
     MemHandle mh;
@@ -482,6 +536,10 @@ ShowField(optr field, word i)
 
 /* Symbol der Dokumente eintragen, damit der GeoManager sie mit Bild
  * zeigt */
+/* Programmstart: Dokument-Symbol anmelden, Oberflaeche der Ober-
+ * klasse aufbauen lassen, Katalogliste mit der ersten Gruppe fuellen
+ * und ein Zeichen vorwaehlen, damit Vorschau und Felder nicht leer
+ * stehen. Die Statuszeile bekommt ihre Anfangserklaerung. */
 @method GProcessClass, MSG_GEN_PROCESS_OPEN_APPLICATION
 {
     word n;

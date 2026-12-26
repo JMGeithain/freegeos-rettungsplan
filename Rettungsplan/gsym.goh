@@ -239,6 +239,12 @@ static const SymEl eWerkb[] = {
 static const SymEl eMasch[] = {
     R(0,0,100,100,C_GRAY), R(12,14,88,60,C_WHT), E(70,68,84,92,C_DARK), END };
 
+/* Die Haupttabelle der Zeichen, Bauteile und Einrichtung: Eine Zeile
+ * je Stueck mit Gruppe, ueblicher Groesse und der Formenliste oben
+ * bzw. dem Verweis auf die Zeichendaten (gzeich.goh, erzeugt aus
+ * SVG-Vorlagen). Die Zeilennummer ist die Kennung - sie steht in
+ * gespeicherten Plaenen und in der Namensliste an derselben Stelle;
+ * neue Stuecke darum nur am Ende anfuegen. */
 static const SymDef syms[] = {
     Z(0, @ZE001), Z(0, @ZE002), Z(0, @ZARR),  Z(0, @ZE007), Z(0, @ZE003),
     Z(0, @ZE004), Z(0, @ZE009), Z(0, @ZE010), Z(0, @ZE011), Z(0, @ZE012),
@@ -480,6 +486,10 @@ DrawSymbol(GStateHandle gs, word id, sword x0, sword y0, sword w, sword h)
     @send self::MSG_VIS_INVALIDATE();
 }
 
+/* Vorschau zeichnen: Das Stueck wird so gross wie moeglich und ohne
+ * Verzerrung in die Ansicht eingepasst. Gezeichnet wird mit derselben
+ * Routine wie ins Blatt, nur auf den Bildschirm statt in eine
+ * Grafikfolge - so sieht die Vorschau aus wie das Ergebnis. */
 @method GPrevClass, MSG_VIS_DRAW
 {
     word  aw = PREV_W - 16, ah = PREV_H - 16;

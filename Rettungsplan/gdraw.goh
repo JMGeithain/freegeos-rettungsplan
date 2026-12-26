@@ -26,6 +26,12 @@
 /***********************************************************************
  *              Menue Datei
  ***********************************************************************/
+/* Lesehilfe: erst die Menues (Datei bis Text), am Ende die Leisten.
+ * Hier wird nichts ausgefuehrt: Die Objekte sind nur die Erklaerung,
+ * welche Steuerungen es gibt und wie sie ineinander stecken (GI_comp
+ * ist die Kinderliste, ihre Reihenfolge ist die Reihenfolge im Menue).
+ * Was ein Menuepunkt tut, steht in der jeweiligen Steuerungsklasse
+ * der GEOS-Bibliothek; sie schickt ihre Befehle an das Zeichenblatt. */
 @start FileMenuUI;
 
 @object GenInteractionClass GDFileMenu = {
@@ -34,6 +40,11 @@
     GII_visibility = GIV_POPUP;
     ATTR_GEN_INTERACTION_GROUP_TYPE = (GIGT_FILE_MENU);
 }
+/* Die Dokumentsteuerung ist das Herz des Datei-Menues: Sie kennt das
+ * Kennzeichen der Dokumente (DOC_TOKEN, damit der GeoManager sie mit
+ * Bild zeigt), den Ordner mit den Vorlagen und erlaubt mehrere offene
+ * Plaene zugleich. GDEnableList darunter sagt ihr, was ohne offenes
+ * Dokument abgeschaltet bleiben muss. */
 /* Dokumentsteuerung: Neu, Oeffnen, Speichern, Vorlagen, Startdialog */
 @object GenDocumentControlClass GDDocControl = {
     GDCI_documentToken = { DOC_TOKEN, MANUF_ID };
@@ -45,6 +56,11 @@
     GDCI_enableDisableList = GDEnableList;
     HINT_GEN_CONTROL_MODIFY_INITIAL_UI = { GCUF_USER_TOOLBOX_UI, 0, 0, 0, 0xffff };
 }
+/* Diese Liste ist die einzige Stelle, die Menues und Leisten an ein
+ * offenes Dokument koppelt: Die Dokumentsteuerung schaltet alles hier
+ * Genannte aus, solange kein Blatt da ist, und wieder ein, sobald
+ * eines offen ist. Wer ein neues Menue oder eine neue Leiste ergaenzt,
+ * muss sie hier eintragen, sonst ist sie auch ohne Plan bedienbar. */
 /* nur bedienbar, solange ein Plan offen ist */
 @chunk optr GDEnableList[] = {
     @GDPrintControl, @GDPageSizeControl, @GDTransformMenu, @GDArrangeMenu,
@@ -53,6 +69,11 @@
     @GBarDialog, @GBarSetWall, @GBarSetPlan
 };
 
+/* Import und Export gehen nicht an den Prozess, sondern an das aktive
+ * Zeichenblatt (TO_APP_TARGET mit MSG_GB_IMPORT bzw. MSG_GB_EXPORT);
+ * ATTR_GEN_DESTINATION_CLASS grenzt das Ziel auf die Blattklasse ein.
+ * Die Auswahl "Ganzer Plan / Markierte Objekte" aendert nur, welche
+ * Nachricht der Export schickt: Ihr GII_identifier ist die Nachricht. */
 /* Grafik importieren/exportieren (PCX, GIF, JPEG, WMF, EPS ...) */
 @object GenInteractionClass GDImpexGroup = {
     GI_comp = @GDImportControl, @GDExportControl;
@@ -97,6 +118,10 @@
     GII_identifier = MSG_GB_EXPORT_SELECTED_GROBJS;
 }
 
+/* Gedruckt wird das Dokument (TO_APP_MODEL), nicht der Bildschirm:
+ * Darum haengt die Drucksteuerung am Dokument und nicht am Fenster.
+ * Textmodus und Seitensteuerung sind abgeschaltet, weil ein Plan ein
+ * Blatt ist und kein Text mit Seitenzahlen. */
 /* Drucken und Seitengroesse */
 @object GenInteractionClass GDPrintGroup = {
     GI_comp = @GDPrintControl, @GDPageSizeControl;
@@ -134,6 +159,11 @@
 /***********************************************************************
  *              Menue Bearbeiten
  ***********************************************************************/
+/* Bearbeiten ist fast nur GeoDraw: Rueckgaengig, Zwischenablage und
+ * Loeschen bringt die Editiersteuerung fertig mit, sie wirkt auf die
+ * markierten Objekte des Blatts. Nur die Gruppen darunter (Verviel-
+ * faeltigen, Einfuegen in ..., Formen) sind hier von Hand zusammen-
+ * gestellt, weil sie in GeoDraw in eigenen Menues stehen. */
 @start EditMenuUI;
 
 /* Rueckgaengig, Ausschneiden, Kopieren, Einfuegen, Loeschen, Alles
@@ -181,6 +211,10 @@
     GI_visMoniker = 'b', "Verbergen";
     GII_visibility = GIV_POPUP;
 }
+/* Das sind die freien GeoDraw-Formen (Rechteck, Stern, Kurve ...).
+ * Sie sind bewusst getrennt von den eigenen Werkzeugen: Was damit
+ * entsteht, ist ein gewoehnliches Zeichenobjekt ohne Planbedeutung
+ * und wird von den Auswertungen (Liste, Pruefung) nicht mitgezaehlt. */
 /* Formen fertig einsetzen: Rechteck, Kreis, Stern, Vieleck ... */
 @object GenInteractionClass GDCreateMenu = {
     GI_visMoniker = 'r', "Form erzeugen";
@@ -208,6 +242,11 @@
 /***********************************************************************
  *              Menues Ansicht und Optionen
  ***********************************************************************/
+/* Ansicht und Optionen: Die Ansichtssteuerung begrenzt den Zoom
+ * (GVCI_minZoom/GVCI_maxZoom in Prozent; woher die beiden Grenzen
+ * stammen, ist im Code nicht vermerkt - es sind Erfahrungswerte).
+ * Darunter stehen die Einstellungen, die der Benutzer sich merken
+ * lassen kann; gesichert werden sie unten mit "Einstellungen sichern". */
 @start OptionsMenuUI;
 
 @object GenViewControlClass GDViewControl = {
@@ -227,6 +266,10 @@
               @GDGuideControl, @GDInstructionControl, @GDHandleControl,
               @GDDraftModeControl;
 }
+/* Lineale, Gitter und Hilfslinien sind Papiermasse der Ansicht: Sie
+ * helfen beim Zeichnen, aendern aber nichts am Plan. Das Gitter in
+ * wirklichen Massen (Meter bzw. Zentimeter des Plans) steht dagegen
+ * im eigenen Menue in gplan.goh und wird in gcmd.goh gestellt. */
 @object GenInteractionClass GDRulerMenu = {
     GI_visMoniker = 'L', "Lineale";
     GI_comp = @GDRulerTypeControl, @GDRulerShowControl;
@@ -260,6 +303,11 @@
 }
 @object GrObjDraftModeControlClass GDDraftModeControl = {}
 
+/* Der Dialog "Werkzeugleisten einrichten" liest die beiden Listen
+ * darunter: GDToolboxList nennt die Leisten, GDToolGroupList alle
+ * Gruppen, die man hineinlegen kann. Gesichert wird in GEOS.INI nur
+ * die Nummer in der Liste - darum der eigene Abschnitt mit Versions-
+ * nummer im Namen (siehe Kommentar am Objekt selbst). */
 /* welche Werkzeuge in welcher Leiste stehen */
 @object GenToolControlClass GDToolControl = {
     GI_visMoniker = 'W', "Werkzeugleisten einrichten";
@@ -316,6 +364,12 @@
 /***********************************************************************
  *              Menues Umformen und Anordnen
  ***********************************************************************/
+/* Umformen und Anordnen wirken immer auf die markierten Objekte:
+ * Spiegeln, Groesse, Drehen und Scheren aendern die Form, Tiefe,
+ * Schieben, Ausrichten und Gruppieren die Lage zueinander. Eigene
+ * Planobjekte lassen sich damit auch bewegen; ihre Masse in wirk-
+ * lichen Einheiten aendern sich dann mit, weil sie aus der Groesse
+ * auf dem Blatt berechnet werden. */
 @start GeometryMenuUI;
 
 @object GenInteractionClass GDTransformMenu = {
@@ -389,6 +443,12 @@
 /***********************************************************************
  *              Menue Attribute
  ***********************************************************************/
+/* Attribute sind die GeoDraw-Eigenschaften markierter Objekte:
+ * Farbe und Muster der Flaeche, Farbe und Strich der Linie, Verlauf,
+ * Bogen, Bitmap-Format und die Sperren. Die eigenen Werkzeuge setzen
+ * Farbe und Muster ihrer Objekte selbst (Tabellen in gobj.goh und
+ * gsym.goh); dieses Menue ist darum vor allem fuer GeoDraw-Formen
+ * und zum nachtraeglichen Umfaerben von Hand da. */
 @start AttributeMenuUI;
 
 @object GenInteractionClass GDAttrMenu = {
@@ -405,6 +465,10 @@
     GII_type = GIT_PROPERTIES;
     GII_visibility = GIV_DIALOG;
 }
+/* Flaeche, Hintergrund und Verlauf sind drei getrennte Kaesten, weil
+ * jede Steuerung ihr eigenes Dialogfeld mitbringt: Die Farbwahl steht
+ * als Knopf in der Leiste, die uebrigen Werte (Muster, Rand) erst im
+ * Dialog. GIV_DIALOG heisst: Menuepunkt oeffnet ein Fenster. */
 @object GenInteractionClass GDAreaAttrBox = {
     GI_visMoniker = 'l', "Fl\212che";
     GI_comp = @GDAreaColor, @GDAreaAttr;
@@ -447,6 +511,10 @@
     HINT_PLACE_MONIKER_ABOVE;
 }
 @object GrObjGradientFillControlClass GDGradFill = {}
+/* Linie und Druckformat: Die Liniensteuerung kennt Strichart, Staerke
+ * und Enden; das Druckformat (Style Sheet) fasst mehrere Attribute
+ * unter einem Namen zusammen, damit gleich aussehende Objekte nicht
+ * jedes fuer sich eingestellt werden muessen. */
 @object GenInteractionClass GDLineAttrBox = {
     GI_visMoniker = 'n', "Linie";
     GI_comp = @GDLineColor, @GDLineAttr;
@@ -495,6 +563,11 @@
 /***********************************************************************
  *              Menue Text
  ***********************************************************************/
+/* Text ist wieder GeoDraw: Schriftart, Groesse, Stil, Farben und
+ * Absatz fuer Textobjekte und Beschriftungen. Suchen/Ersetzen und
+ * Rechtschreibung sind im Bearbeiten-Block erklaert, stehen hier aber
+ * noch einmal in der Kinderliste, weil sie im Text-Menue erscheinen
+ * sollen - dasselbe Objekt kann in zwei Menues haengen. */
 @start TextMenuUI;
 
 @object GenInteractionClass GDTextMenu = {
@@ -603,6 +676,11 @@
 /***********************************************************************
  *              Werkzeugleisten
  ***********************************************************************/
+/* Die Leisten selbst sind nur Behaelter: Welche Gruppe wo steht,
+ * stellt der Benutzer ein, und GEOS merkt sich die Anordnung in
+ * GEOS.INI. Darum steht hier nur die Vorgabe fuer den ersten Start;
+ * jede Gruppe verweist unten auf ihre Steuerung (GTGI_controller)
+ * und zeigt deren Knoepfe - Menue und Leiste bleiben so immer gleich. */
 @start ToolBarsUI;
 
 /* Fenster-Menue: Liste der offenen Plaene, nebeneinander ... */
@@ -626,6 +704,15 @@
     ATTR_GEN_CONTROL_PROHIBIT_TOOLBOX_UI = (VBTCF_DRAW_RECT | VBTCF_DRAW_ELLIPSE);
 }
 
+/* Vorgabe-Anordnung: oben Ansicht, Drucken, Bearbeiten und die
+ * GeoDraw-Zeichenwerkzeuge, links die Farben, unten Dokument und
+ * Fenster, dazu der schwebende Werkzeugkasten und die eigene Leiste
+ * des Programms (sie steht in gplan.goh bzw. gbar.goh und ist in
+ * GDToolboxList oben als sechste Leiste eingetragen). Die Leiste
+ * rechts ist absichtlich leer: Platz fuer Gruppen, die der Benutzer
+ * dorthin zieht. HINT_ALLOW_CHILDREN_TO_WRAP laesst Gruppen bei
+ * schmalem Fenster in die naechste Zeile umbrechen statt
+ * abzuschneiden. */
 @object GenInteractionClass GDTopBar = {
     GI_comp = @GDViewTools, @GDPrintTools, @GDEditTools, @GDGrObjTools,
               @GDBitmapTools, @GDFontTools, @GDSizeTools, @GDTextStyleTools,
@@ -666,6 +753,11 @@
     HINT_INTERACTION_MAKE_RESIZABLE;
 }
 
+/* Jede Werkzeuggruppe ist ein Verweis auf genau eine Steuerung von
+ * oben: Die Steuerung erzeugt die Knoepfe, die Gruppe ist nur der
+ * Platz in einer Leiste. Darum gibt es zu jedem Menuepunkt mit Knopf
+ * hier eine Gruppe, und ein neuer Knopf braucht keine neue Gruppe,
+ * solange seine Steuerung schon eine hat. */
 /* je Steuerung eine Werkzeuggruppe */
 @object GenToolGroupClass GDDocTools = {
     GTGI_controller = @GDDocControl;

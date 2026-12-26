@@ -40,6 +40,12 @@
 /***********************************************************************
  *              Vorlagen der Knoepfe (werden verdoppelt)
  ***********************************************************************/
+/* Ab hier stehen die Vorlagen der Knoepfe, eine Gruppe je Block.
+ * notDetachable heisst: Der Block selbst wird nie als Fenster
+ * gezeigt; GEOS verdoppelt seine Objekte fuer jede Leiste, in der
+ * die Gruppe liegt (siehe Kopfkommentar). Darum darf hier kein
+ * Zustand stehen - der augenblickliche Stand kommt beim Verdoppeln
+ * aus den Variablen (ShowChoice weiter unten). */
 @start BarBuildUI, notDetachable;
 @object GenItemGroupClass GBBuildList = {
     GI_states = @default & ~GS_USABLE;
@@ -144,6 +150,12 @@
 @end BarDialogUI;
 
 /* Symbole, die eine Auswahl aufklappen */
+/* Die Auswahl-Knoepfe (Wand, Tuer, Fenster, Raumname, Fluchtweg)
+ * klappen eine Liste auf; ihr GII_identifier ist der wirkliche Wert
+ * bzw. die Nummer der Art und geht als Auswahl an den Prozess
+ * (MSG_GP_SET_... in gcmd.goh). Dieselben Listen stehen mit Namen im
+ * Menue "Plan" (gplan.goh); beide Seiten muessen dieselben Kennungen
+ * benutzen, sonst zeigen Menue und Leiste Verschiedenes an. */
 @start BarSetWallUI, notDetachable;
 @object GenInteractionClass GBWallPop = {
     GI_visMoniker = list { @GPickWallMoniker };
@@ -318,6 +330,12 @@
 /***********************************************************************
  *              Steuerungen, Werkzeuggruppen und Leiste
  ***********************************************************************/
+/* Jede Gruppe braucht zwei Objekte: die Steuerung (GBarClass, sie
+ * liefert die Knoepfe und kennt ihre Art GBRI_kind) und die Werkzeug-
+ * gruppe (GenToolGroupClass), die der Platz in einer Leiste ist und
+ * auf die Steuerung zeigt. Darunter steht die Vorgabe: alle sechs
+ * Gruppen in einer eigenen Leiste; der Benutzer kann sie mit
+ * "Werkzeugleisten einrichten" anders verteilen. */
 @start PlanBarUI;
 
 @object GBarClass GBarBuild = {
@@ -387,6 +405,9 @@
 
 @end PlanBarUI;
 
+/* Namen fuer den Einrichtungs-Dialog und Hinweise der Knoepfe mit
+ * Auswahl. Sie stehen als Datenblock, damit ResEdit sie uebersetzen
+ * kann; die Reihenfolge gehoert zu den Tabellen unten. */
 @start StringsUI, data;
 /* Namen der Gruppen im Dialog "Werkzeugleisten einrichten" */
 @chunk char NameBarBuild[] = "Plan: W\212nde, T\237ren, Fenster";
@@ -498,6 +519,10 @@ static const BarInfo barInfo[] = {              /* Reihenfolge BK_... */
  ***********************************************************************
  * ZWECK:       GEOS sagen, welche Werkzeuge diese Steuerung anbietet.
  ***********************************************************************/
+/* Diese Methode beantwortet die Frage von GEOS, was die Steuerung
+ * anbietet: Sie kopiert die Angaben der Gruppe (barInfo[GBRI_kind])
+ * in die uebergebene Struktur. Erst damit kann der Einrichtungs-
+ * Dialog die Gruppe mit Namen anzeigen und ihre Knoepfe verdoppeln. */
 @method GBarClass, MSG_GEN_CONTROL_GET_INFO
 {
     const BarInfo *b = &barInfo[pself->GBRI_kind];
