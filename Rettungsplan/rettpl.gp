@@ -1,6 +1,6 @@
 ##############################################################################
 #
-#  PROJEKT:   Rettungsplan 1.1 fuer FreeGEOS
+#  PROJEKT:   Rettungsplan 1.1.3 fuer FreeGEOS
 #  DATEI:     rettpl.gp  -  Geode-Parameter fuer den GLUE-Linker
 #
 ##############################################################################

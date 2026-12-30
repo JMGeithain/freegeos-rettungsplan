@@ -30,13 +30,13 @@ FIELDS = ('GDCI_noNameText|GDCI_templateDir|GDGI_untitledName|'
 
 # Stellen ausserhalb der Textobjekte: Datei, alt, neu, wie oft
 CODE = [
-    ('gmath.goh', "*p++ = ',';", "*p++ = '.';", 2),              # 3.45 m
-    ('gtool.goh', 'p = PutS(p, ",");', 'p = PutS(p, ".");', 1),  # 17.5 cm
+    ('gmath.goh', "*textEnd++ = ',';", "*textEnd++ = '.';", 2),              # 3.45 m
+    ('gtool.goh', 'textEnd = AppendText(textEnd, ",");', 'textEnd = AppendText(textEnd, ".");', 1),  # 17.5 cm
     ('gtool.goh', '" qm"', '" sq m"', 1),
     # Datum 2026-12-22 (ISO 8601): eindeutig fuer Briten und Amerikaner
-    ('gcmd.goh', 'p = PutS(p, ".");', 'p = PutS(p, "-");', 2),
-    ('gcmd.goh', 'p = PutN(buf, now.TDAT_day, 2);', 'p = PutN(buf, now.TDAT_year, 4);', 1),
-    ('gcmd.goh', 'PutN(p, now.TDAT_year, 4);', 'PutN(p, now.TDAT_day, 2);', 1),
+    ('gcmd.goh', 'textEnd = AppendText(textEnd, ".");', 'textEnd = AppendText(textEnd, "-");', 2),
+    ('gcmd.goh', 'textEnd = AppendNumber(textBuffer, now.TDAT_day, 2);', 'textEnd = AppendNumber(textBuffer, now.TDAT_year, 4);', 1),
+    ('gcmd.goh', 'AppendNumber(textEnd, now.TDAT_year, 4);', 'AppendNumber(textEnd, now.TDAT_day, 2);', 1),
     ('rettpl.goc', 'DATEI:     rettpl.goc', 'DATEI:     escpl.goc', 1),
     ('rettpl.gp', 'DATEI:     rettpl.gp', 'DATEI:     escpl.gp', 1),
     ('rettpl.gp', 'name     rettpl.app', 'name     escpl.app', 1),

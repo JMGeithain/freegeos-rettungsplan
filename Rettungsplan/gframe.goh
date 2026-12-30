@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Rettungsplan 1.1 fuer FreeGEOS
+ *  PROJEKT:   Rettungsplan 1.1.3 fuer FreeGEOS
  *  DATEI:     gframe.goh  -  Planrahmen, Legende, Pruefung
  *
  *  Der Planrahmen besteht aus gewoehnlichen Rechtecken und Texten mit der
@@ -29,180 +29,180 @@ static const word paper[4][2] = {
     { 1191, 842 }, { 842, 1191 }, { 842, 595 }, { 595, 842 }
 };
 
-#define FR_M        20                  /* Abstand vom Blattrand: 7 mm */
-#define SIGN7       20                  /* 7 mm in Punkten, aufgerundet */
+#define FRAME_MARGIN_PT        20                  /* Abstand vom Blattrand: 7 mm */
+#define SIGN_7MM_PT       20                  /* 7 mm in Punkten, aufgerundet */
 
 /* ein Rechteck in ganzen Punkten */
-typedef struct { sword l, t, r, b; } Box;
+typedef struct { sword left, top, right, bottom; } SheetBox;
 
 /* Aufteilung des Blatts */
 typedef struct {
-    word font;                          /* Schriftgroesse der Regeln */
-    word lead;                          /* Zeilenabstand */
-    Box  head, draw, fire, acc, leg, over, data;
-} Layout;
+    word fontSize;                          /* Schriftgroesse der Regeln */
+    word lineLead;                          /* Zeilenabstand */
+    SheetBox headBox, drawBox, fireBox, accidentBox, legendBox, overviewBox, dataBox;
+} SheetLayout;
 
 /***********************************************************************
- *              MakeLayout
+ *              MakeSheetLayout
  ***********************************************************************
  * ZWECK:       Blatt aufteilen.
- * PARAMETER:   w, h  Blattgroesse in Punkten
- *              fo    FO_... : was auf das Blatt soll
- *              y     bekommt die Aufteilung
+ * PARAMETER:   width, height  Blattgroesse in Punkten
+ *              frameOptions    FO_... : was auf das Blatt soll
+ *              layout     bekommt die Aufteilung
  * VORGEHEN:    Quer:  rechts eine Spalte mit Brandfall, Unfall, Legende.
  *              Hoch:  dieselben drei Felder nebeneinander unten.
  *              Fehlt ein Feld, bekommen die anderen seinen Platz.
  ***********************************************************************/
 static void
-MakeLayout(word w, word h, word fo, Layout *y)
+MakeSheetLayout(word width, word height, word frameOptions, SheetLayout *layout)
 {
-    word small = (w < h) ? w : h;
-    Boolean big = small > 700;                  /* DIN A3 oder groesser */
-    sword colW, x, t, rules, n;
+    word smallSide = (width < height) ? width : height;
+    Boolean isLargeSheet = smallSide > 700;                  /* DIN A3 oder groesser */
+    sword columnWidth, x, t, rules, count;
 
-    y->font = big ? 12 : 9;                     /* mindestens 2 mm hoch */
-    y->lead = big ? 12 : 9;                     /* URW Sans: etwa 0,95 */
-    y->head.l = y->data.l = y->draw.l = FR_M;
-    y->head.t = FR_M;
-    y->head.r = y->data.r = y->draw.r = w - FR_M;
-    y->head.b = FR_M + (sword) ((dword) small * 72 / 1000) + 1;
-    y->data.b = h - FR_M;
-    y->data.t = y->data.b - (big ? 32 : 27);
-    y->draw.t = y->head.b;
-    y->draw.b = y->data.t;
-    rules = 18 * y->lead + 26;                  /* Hoehe der Regelfelder */
+    layout->fontSize = isLargeSheet ? 12 : 9;                     /* mindestens 2 mm hoch */
+    layout->lineLead = isLargeSheet ? 12 : 9;                     /* URW Sans: etwa 0,95 */
+    layout->headBox.left = layout->dataBox.left = layout->drawBox.left = FRAME_MARGIN_PT;
+    layout->headBox.top = FRAME_MARGIN_PT;
+    layout->headBox.right = layout->dataBox.right = layout->drawBox.right = width - FRAME_MARGIN_PT;
+    layout->headBox.bottom = FRAME_MARGIN_PT + (sword) ((dword) smallSide * 72 / 1000) + 1;
+    layout->dataBox.bottom = height - FRAME_MARGIN_PT;
+    layout->dataBox.top = layout->dataBox.bottom - (isLargeSheet ? 32 : 27);
+    layout->drawBox.top = layout->headBox.bottom;
+    layout->drawBox.bottom = layout->dataBox.top;
+    rules = 18 * layout->lineLead + 26;                  /* Hoehe der Regelfelder */
 
-    if (fo & (FO_FIRE | FO_ACC | FO_LEGEND)) {
-        if (w > h) {
-            colW = big ? 300 : 218;
-            x = w - FR_M - colW;
-            y->draw.r = y->data.r = x;
-            t = y->head.b;
-            y->fire.l = y->acc.l = y->leg.l = x;
-            y->fire.r = y->acc.r = y->leg.r = w - FR_M;
-            y->fire.t = t;
-            if (fo & FO_FIRE) t += rules - y->lead;
-            y->fire.b = y->acc.t = t;
-            if (fo & FO_ACC) t += rules - 2 * y->lead;
-            y->acc.b = y->leg.t = t;
-            y->leg.b = h - FR_M;
+    if (frameOptions & (FRAME_OPTION_FIRE | FRAME_OPTION_ACCIDENT | FRAME_OPTION_LEGEND)) {
+        if (width > height) {
+            columnWidth = isLargeSheet ? 300 : 218;
+            x = width - FRAME_MARGIN_PT - columnWidth;
+            layout->drawBox.right = layout->dataBox.right = x;
+            t = layout->headBox.bottom;
+            layout->fireBox.left = layout->accidentBox.left = layout->legendBox.left = x;
+            layout->fireBox.right = layout->accidentBox.right = layout->legendBox.right = width - FRAME_MARGIN_PT;
+            layout->fireBox.top = t;
+            if (frameOptions & FRAME_OPTION_FIRE) t += rules - layout->lineLead;
+            layout->fireBox.bottom = layout->accidentBox.top = t;
+            if (frameOptions & FRAME_OPTION_ACCIDENT) t += rules - 2 * layout->lineLead;
+            layout->accidentBox.bottom = layout->legendBox.top = t;
+            layout->legendBox.bottom = height - FRAME_MARGIN_PT;
         } else {
-            n = ((fo & FO_FIRE) != 0) + ((fo & FO_ACC) != 0) + ((fo & FO_LEGEND) != 0);
-            colW = (w - 2 * FR_M) / n;
-            t = y->data.t - rules;
-            y->draw.b = t;
-            y->fire.t = y->acc.t = y->leg.t = t;
-            y->fire.b = y->acc.b = y->leg.b = y->data.t;
-            x = FR_M;
-            y->fire.l = x;
-            if (fo & FO_FIRE) x += colW;
-            y->fire.r = y->acc.l = x;
-            if (fo & FO_ACC) x += colW;
-            y->acc.r = y->leg.l = x;
-            y->leg.r = w - FR_M;
+            count = ((frameOptions & FRAME_OPTION_FIRE) != 0) + ((frameOptions & FRAME_OPTION_ACCIDENT) != 0) + ((frameOptions & FRAME_OPTION_LEGEND) != 0);
+            columnWidth = (width - 2 * FRAME_MARGIN_PT) / count;
+            t = layout->dataBox.top - rules;
+            layout->drawBox.bottom = t;
+            layout->fireBox.top = layout->accidentBox.top = layout->legendBox.top = t;
+            layout->fireBox.bottom = layout->accidentBox.bottom = layout->legendBox.bottom = layout->dataBox.top;
+            x = FRAME_MARGIN_PT;
+            layout->fireBox.left = x;
+            if (frameOptions & FRAME_OPTION_FIRE) x += columnWidth;
+            layout->fireBox.right = layout->accidentBox.left = x;
+            if (frameOptions & FRAME_OPTION_ACCIDENT) x += columnWidth;
+            layout->accidentBox.right = layout->legendBox.left = x;
+            layout->legendBox.right = width - FRAME_MARGIN_PT;
         }
     }
-    y->over.r = y->draw.r;
-    y->over.b = y->draw.b;
-    y->over.l = y->over.r - (big ? 240 : 165);
-    y->over.t = y->over.b - (big ? 165 : 112);
+    layout->overviewBox.right = layout->drawBox.right;
+    layout->overviewBox.bottom = layout->drawBox.bottom;
+    layout->overviewBox.left = layout->overviewBox.right - (isLargeSheet ? 240 : 165);
+    layout->overviewBox.top = layout->overviewBox.bottom - (isLargeSheet ? 165 : 112);
 }
 
 /* Blattgroesse und Rahmenschalter des aktiven Plans */
 static word
-ReadFrame(word *w, word *h)
+ReadFrameSettings(word *width, word *height)
 {
-    GBodyInstance *bi;
-    word fo;
+    GBodyInstance *bodyInstance;
+    word frameOptions;
 
-    ObjLockObjBlock(OptrToHandle(gBody));
-    bi = ObjDerefVis(gBody);
-    *w = (word) bi->GBI_bounds.RD_right;
-    *h = (word) bi->GBI_bounds.RD_bottom;
-    fo = bi->GBI_frame;
-    MemUnlock(OptrToHandle(gBody));
-    return fo;
+    ObjLockObjBlock(OptrToHandle(activeBody));
+    bodyInstance = ObjDerefVis(activeBody);
+    *width = (word) bodyInstance->GBI_bounds.RD_right;
+    *height = (word) bodyInstance->GBI_bounds.RD_bottom;
+    frameOptions = bodyInstance->GBI_frame;
+    MemUnlock(OptrToHandle(activeBody));
+    return frameOptions;
 }
 
 static void
-StoreFrame(word fo, const char *phone)
+StoreFrameSettings(word frameOptions, const char *phoneText)
 {
-    GBodyInstance *bi;
+    GBodyInstance *bodyInstance;
 
-    ObjLockObjBlock(OptrToHandle(gBody));
-    bi = ObjDerefVis(gBody);
-    bi->GBI_frame = fo;
-    strcpy(bi->GBI_phone, phone);
-    ObjMarkDirty(gBody);
-    MemUnlock(OptrToHandle(gBody));
+    ObjLockObjBlock(OptrToHandle(activeBody));
+    bodyInstance = ObjDerefVis(activeBody);
+    bodyInstance->GBI_frame = frameOptions;
+    strcpy(bodyInstance->GBI_phone, phoneText);
+    ObjMarkDirty(activeBody);
+    MemUnlock(OptrToHandle(activeBody));
 }
 
 /* Text einer Liste holen, dabei # durch die Notrufnummer ersetzen */
 static void
-RuleText(char *out, optr list, word n, const char *phone)
+AppendRuleText(char *outputText, optr listObject, word count, const char *phoneText)
 {
-    char buf[220], *s;
+    char textBuffer[220], *sourceText;
 
-    PutField(buf, list, n);
-    for (s = buf; *s; s++) {
-        if (*s == '#') out = PutS(out, phone);
-        else *out++ = *s;
+    AppendListField(textBuffer, listObject, count);
+    for (sourceText = textBuffer; *sourceText; sourceText++) {
+        if (*sourceText == '#') outputText = AppendText(outputText, phoneText);
+        else *outputText++ = *sourceText;
     }
-    *out = 0;
+    *outputText = 0;
 }
 
 static word
-CountLines(const char *s)
+CountLines(const char *scaleValue)
 {
-    word n = 1;
+    word count = 1;
 
-    for (; *s; s++) if (*s == '\r') n++;
-    return n;
+    for (; *scaleValue; scaleValue++) if (*scaleValue == '\r') count++;
+    return count;
 }
 
 /***********************************************************************
- *              AddRules
+ *              AddRuleBoxes
  ***********************************************************************
  * ZWECK:       Feld "Verhalten im Brandfall" oder "Verhalten bei
  *              Unfaellen" zeichnen.
- * PARAMETER:   b      Feld
- *              y      Aufteilung (Schrift)
- *              list   Texte: Titel | erste Zeile | Ueberschrift | Regeln
+ * PARAMETER:   box      Feld
+ *              layout      Aufteilung (Schrift)
+ *              listObject   Texte: Titel | erste Zeile | Ueberschrift | Regeln
  *                     | Ueberschrift | Regeln | Ueberschrift | Regeln
- *              icon   Zeichen neben den drei Abschnitten (NSYM = keins)
- *              col    Farbe des Titelbalkens
- *              phone  Notrufnummer
+ *              iconList   Zeichen neben den drei Abschnitten (CATALOG_COUNT = keins)
+ *              colorIndex    Farbe des Titelbalkens
+ *              phoneText  Notrufnummer
  ***********************************************************************/
 static void
-AddRules(Box *b, Layout *y, optr list, const word *icon, byte col, const char *phone)
+AddRuleBoxes(SheetBox *box, SheetLayout *layout, optr listObject, const word *iconList, byte colorIndex, const char *phoneText)
 {
-    char  buf[260];
-    sword t = b->t, tx = b->l + SIGN7 + 14;
-    word  i, h, w = b->r - tx - 4, bar = y->lead + 6;
-    FPt   c;
+    char  textBuffer[260];
+    sword textTop = box->top, textX = box->left + SIGN_7MM_PT + 14;
+    word  i, height, width = box->right - textX - 4, barHeight = layout->lineLead + 6;
+    FixedPoint   center;
 
-    AddBox(b->l, t, b->r, b->b, C_WHT, C_BLK, 0x8000, MARK_FRAME, FR_LINE);
-    AddBox(b->l, t, b->r, t + bar, col, C_BLK, 0x8000, MARK_FRAME, FR_LINE);
-    RuleText(buf, list, 0, phone);
-    AddLabel(b->l + 4, t + 1, b->r - b->l - 8, bar - 2, buf, y->font + 1, LB_BOLD, C_WHT,
-             MARK_FRAME, (col == C_SRED) ? FR_FIRE : FR_ACC);
-    t += bar + 3;
-    RuleText(buf, list, 1, phone);
-    AddLabel(tx, t, w, y->lead + 2, buf, y->font, LB_BOLD, C_BLK, MARK_FRAME, FR_LINE);
-    t += y->lead + 3;
+    AddFrameBox(box->left, textTop, box->right, box->bottom, COLOR_WHITE, COLOR_BLACK_PLAN, 0x8000, MARK_FRAME, FRAME_PART_LINE);
+    AddFrameBox(box->left, textTop, box->right, textTop + barHeight, colorIndex, COLOR_BLACK_PLAN, 0x8000, MARK_FRAME, FRAME_PART_LINE);
+    AppendRuleText(textBuffer, listObject, 0, phoneText);
+    AddFrameLabel(box->left + 4, textTop + 1, box->right - box->left - 8, barHeight - 2, textBuffer, layout->fontSize + 1, LABEL_BOLD, COLOR_WHITE,
+             MARK_FRAME, (colorIndex == COLOR_SAFETY_RED) ? FRAME_PART_FIRE : FRAME_PART_ACCIDENT);
+    textTop += barHeight + 3;
+    AppendRuleText(textBuffer, listObject, 1, phoneText);
+    AddFrameLabel(textX, textTop, width, layout->lineLead + 2, textBuffer, layout->fontSize, LABEL_BOLD, COLOR_BLACK_PLAN, MARK_FRAME, FRAME_PART_LINE);
+    textTop += layout->lineLead + 3;
     for (i = 0; i < 3; i++) {
-        RuleText(buf, list, 2 + 2 * i, phone);
-        AddLabel(tx, t, w, y->lead + 2, buf, y->font, LB_BOLD, C_BLK, MARK_FRAME, FR_LINE);
-        if (icon[i] < NSYM) {
-            c.x = MakeWWFixed(b->l + 8 + SIGN7 / 2);
-            c.y = MakeWWFixed(t + 2 + SIGN7 / 2);
-            InsertSign(icon[i], &c, MakeWWFixed(SIGN7), 0, MARK_FRAME, FR_LINE);
+        AppendRuleText(textBuffer, listObject, 2 + 2 * i, phoneText);
+        AddFrameLabel(textX, textTop, width, layout->lineLead + 2, textBuffer, layout->fontSize, LABEL_BOLD, COLOR_BLACK_PLAN, MARK_FRAME, FRAME_PART_LINE);
+        if (iconList[i] < CATALOG_COUNT) {
+            center.x = MakeWWFixed(box->left + 8 + SIGN_7MM_PT / 2);
+            center.y = MakeWWFixed(textTop + 2 + SIGN_7MM_PT / 2);
+            InsertSafetySign(iconList[i], &center, MakeWWFixed(SIGN_7MM_PT), 0, MARK_FRAME, FRAME_PART_LINE);
         }
-        t += y->lead;
-        RuleText(buf, list, 3 + 2 * i, phone);
-        h = CountLines(buf) * y->lead;
-        AddLabel(tx, t, w, h + 2, buf, y->font, 0, C_BLK, MARK_FRAME, FR_LINE);
-        t += h + 2;
+        textTop += layout->lineLead;
+        AppendRuleText(textBuffer, listObject, 3 + 2 * i, phoneText);
+        height = CountLines(textBuffer) * layout->lineLead;
+        AddFrameLabel(textX, textTop, width, height + 2, textBuffer, layout->fontSize, 0, COLOR_BLACK_PLAN, MARK_FRAME, FRAME_PART_LINE);
+        textTop += height + 2;
     }
 }
 
@@ -211,127 +211,127 @@ AddRules(Box *b, Layout *y, optr list, const word *icon, byte col, const char *p
  ***********************************************************************/
 
 /* Breite der sechs Felder in Prozent */
-static const byte dataW[FR_NDATA] = { 24, 20, 13, 21, 12, 10 };
+static const byte dataFieldWidths[FRAME_PART_DATA_COUNT] = { 24, 20, 13, 21, 12, 10 };
 
 /* Textobjekt des Rahmens mit dieser Nummer suchen */
 static optr
-FindFrame(word fid)
+FindFramePart(word framePartId)
 {
-    optr o;
-    word id;
+    optr object;
+    word markId;
 
-    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o))
-        if (MarkOf(o, &id) == MARK_FRAME && id == fid) return o;
+    for (object = FirstPlanChild(activeBody, FALSE); object; object = NextPlanChild(object))
+        if (MarkOfObject(object, &markId) == MARK_FRAME && markId == framePartId) return object;
     return NullOptr;
 }
 
 /* Text eines Rahmenfelds lesen; "" wenn es das Feld nicht gibt */
 static void
-ReadFrameText(word fid, char *buf, word max)
+ReadFramePartText(word framePartId, char *textBuffer, word maxLength)
 {
-    optr o = FindFrame(fid), ward;
+    optr object = FindFramePart(framePartId), wardObject;
 
-    *buf = 0;
-    if (!o) return;
-    ward = @call o::MSG_GOVG_GET_VIS_WARD_OD();
-    if (@call ward::MSG_VIS_TEXT_GET_TEXT_SIZE() >= max) return;
-    @call ward::MSG_VIS_TEXT_GET_ALL_PTR(buf);
-    if (!strcmp(buf, EMPTY_FIELD)) *buf = 0;
+    *textBuffer = 0;
+    if (!object) return;
+    wardObject = @call object::MSG_GOVG_GET_VIS_WARD_OD();
+    if (@call wardObject::MSG_VIS_TEXT_GET_TEXT_SIZE() >= maxLength) return;
+    @call wardObject::MSG_VIS_TEXT_GET_ALL_PTR(textBuffer);
+    if (!strcmp(textBuffer, EMPTY_FIELD)) *textBuffer = 0;
 }
 
 /* Massstab als Text: "1:100" */
 static void
-ScaleText(char *buf)
+AppendScaleText(char *textBuffer)
 {
-    PutN(PutS(buf, "1:"), gScale, 1);
+    AppendNumber(AppendText(textBuffer, "1:"), activeScale, 1);
 }
 
 static void
-AddData(Layout *y, char data[FR_NDATA][FIELD_LEN])
+AddDataBoxes(SheetLayout *layout, char data[FRAME_PART_DATA_COUNT][FIELD_LENGTH])
 {
-    char  buf[40];
-    word  i, w, total = y->data.r - y->data.l, half = (y->data.b - y->data.t) / 2;
-    sword x = y->data.l;
+    char  textBuffer[40];
+    word  i, width, totalWidth = layout->dataBox.right - layout->dataBox.left, halfThickness = (layout->dataBox.bottom - layout->dataBox.top) / 2;
+    sword x = layout->dataBox.left;
 
-    for (i = 0; i < FR_NDATA; i++) {
-        w = (i == FR_NDATA - 1) ? (word) (y->data.r - x) : (word) ((dword) total * dataW[i] / 100);
-        AddBox(x, y->data.t, x + w, y->data.b, C_WHT, C_BLK, 0x8000, MARK_FRAME, FR_LINE);
-        PutField(buf, @StrData, i);
-        AddLabel(x + 2, y->data.t + 1, w - 4, half, buf, 8, 0, C_DARK, MARK_FRAME, FR_LINE);
-        AddLabel(x + 2, y->data.t + half, w - 4, half, data[i][0] ? data[i] : EMPTY_FIELD,
-                 y->font, LB_BOLD, C_BLK, MARK_FRAME, FR_DATA + i);
-        x += w;
+    for (i = 0; i < FRAME_PART_DATA_COUNT; i++) {
+        width = (i == FRAME_PART_DATA_COUNT - 1) ? (word) (layout->dataBox.right - x) : (word) ((dword) totalWidth * dataFieldWidths[i] / 100);
+        AddFrameBox(x, layout->dataBox.top, x + width, layout->dataBox.bottom, COLOR_WHITE, COLOR_BLACK_PLAN, 0x8000, MARK_FRAME, FRAME_PART_LINE);
+        AppendListField(textBuffer, @StrData, i);
+        AddFrameLabel(x + 2, layout->dataBox.top + 1, width - 4, halfThickness, textBuffer, 8, 0, COLOR_DARK, MARK_FRAME, FRAME_PART_LINE);
+        AddFrameLabel(x + 2, layout->dataBox.top + halfThickness, width - 4, halfThickness, data[i][0] ? data[i] : EMPTY_FIELD,
+                 layout->fontSize, LABEL_BOLD, COLOR_BLACK_PLAN, MARK_FRAME, FRAME_PART_DATA + i);
+        x += width;
     }
 }
 
 /* Massstab in den Planangaben nachfuehren */
 static void
-UpdateScaleField(void)
+UpdateScaleDisplay(void)
 {
-    char buf[10];
-    optr o = FindFrame(FR_DATA + FR_SCALE), ward;
+    char textBuffer[10];
+    optr object = FindFramePart(FRAME_PART_DATA + FRAME_PART_SCALE), wardObject;
 
-    if (!o) return;
-    ScaleText(buf);
-    ward = @call o::MSG_GOVG_GET_VIS_WARD_OD();
+    if (!object) return;
+    AppendScaleText(textBuffer);
+    wardObject = @call object::MSG_GOVG_GET_VIS_WARD_OD();
     @call process::MSG_GEN_PROCESS_UNDO_IGNORE_ACTIONS(FALSE);
-    @call ward::MSG_VIS_TEXT_REPLACE_ALL_PTR(buf, 0);
+    @call wardObject::MSG_VIS_TEXT_REPLACE_ALL_PTR(textBuffer, 0);
     @call process::MSG_GEN_PROCESS_UNDO_ACCEPT_ACTIONS();
 }
 
 /***********************************************************************
- *              ScanPlan
+ *              ScanPlanObjects
  ***********************************************************************
  * ZWECK:       Zaehlen, was auf dem Plan vorkommt (ohne Rahmen).
- *              Ergebnis in used[], nRoute, nFloor[], minSign, inLegend[].
+ *              Ergebnis in usedCount[], routeCount, floorCount[], smallestSign, inLegend[].
  ***********************************************************************/
-static word used[NSYM];                 /* Zeichen und Bauteile */
-static Boolean inLegend[NSYM + 3];      /* steht in der Legende, siehe LG_ */
-static word nRoute, nFloor[2], nThinOut, nThinIn;
-static WWFixedAsDWord minSign;          /* kleinstes Zeichen (Punkte) */
+static word usedCount[CATALOG_COUNT];                 /* Zeichen und Bauteile */
+static Boolean inLegend[CATALOG_COUNT + 3];      /* steht in der Legende, siehe LG_ */
+static word routeCount, floorCount[2], thinRouteOutsideCount, thinRouteInsideCount;
+static WWFixedAsDWord smallestSign;          /* kleinstes Zeichen (Punkte) */
 
-#define LG_ROUTE    (NSYM)              /* Eintraege ohne eigenes Zeichen */
-#define LG_STAIR    (NSYM + 1)
-#define LG_TITLE    (NSYM + 2)
+#define LEGEND_ROUTE    (CATALOG_COUNT)              /* Eintraege ohne eigenes Zeichen */
+#define LEGEND_STAIR    (CATALOG_COUNT + 1)
+#define LEGEND_TITLE    (CATALOG_COUNT + 2)
 
 static void
-ScanPlan(void)
+ScanPlanObjects(void)
 {
-    RectDWFixed r;
-    WWFixedAsDWord a, b, width;
-    optr o;
-    word id, m;
+    RectDWFixed bounds;
+    WWFixedAsDWord firstValue, secondValue, width;
+    optr object;
+    word markId, mark;
 
-    memset(used, 0, sizeof(used));
+    memset(usedCount, 0, sizeof(usedCount));
     memset(inLegend, 0, sizeof(inLegend));
-    nRoute = nFloor[0] = nFloor[1] = nThinOut = nThinIn = 0;
-    minSign = MakeWWFixed(1000);
-    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
-        m = MarkOf(o, &id);
-        switch (m) {
+    routeCount = floorCount[0] = floorCount[1] = thinRouteOutsideCount = thinRouteInsideCount = 0;
+    smallestSign = MakeWWFixed(1000);
+    for (object = FirstPlanChild(activeBody, FALSE); object; object = NextPlanChild(object)) {
+        mark = MarkOfObject(object, &markId);
+        switch (mark) {
             case MARK_SIGN:
-                @call o::MSG_GO_GET_DWF_PARENT_BOUNDS(&r);
-                a = DWFtoW(r.RDWF_right) - DWFtoW(r.RDWF_left);
-                b = DWFtoW(r.RDWF_bottom) - DWFtoW(r.RDWF_top);
-                if ((sdword) b > (sdword) a) a = b;
-                if ((sdword) a < (sdword) minSign) minSign = a;
+                @call object::MSG_GO_GET_DWF_PARENT_BOUNDS(&bounds);
+                firstValue = DWordFixedToFixed(bounds.RDWF_right) - DWordFixedToFixed(bounds.RDWF_left);
+                secondValue = DWordFixedToFixed(bounds.RDWF_bottom) - DWordFixedToFixed(bounds.RDWF_top);
+                if ((sdword) secondValue > (sdword) firstValue) firstValue = secondValue;
+                if ((sdword) firstValue < (sdword) smallestSign) smallestSign = firstValue;
                 /* weiter wie bei Bauteilen */
             case MARK_SYMBOL:
-                if (id < NSYM) used[id]++;
+                if (markId < CATALOG_COUNT) usedCount[markId]++;
                 break;
             case MARK_WALL:
-                GetMark(o, &id, &width);
-                if (id >= OUTER_MM && width + 0x800 < LINE_OUTER) nThinOut++;
-                if (id < OUTER_MM && width + 0x800 < LINE_INNER) nThinIn++;
+                ReadMark(object, &markId, &width);
+                if (markId >= OUTER_WALL_MM && width + 0x800 < LINE_WIDTH_OUTER) thinRouteOutsideCount++;
+                if (markId < OUTER_WALL_MM && width + 0x800 < LINE_WIDTH_INNER) thinRouteInsideCount++;
                 break;
             case MARK_ROUTE:
-                nRoute++;
+                routeCount++;
                 break;
             case MARK_FLOOR:
-                nFloor[id & 1]++;
+                floorCount[markId & 1]++;
                 break;
             case MARK_LEGEND:
-                if (id < NSYM + 3) inLegend[id] = TRUE;
+                if (markId < CATALOG_COUNT + 3) inLegend[markId] = TRUE;
                 break;
         }
     }
@@ -339,310 +339,310 @@ ScanPlan(void)
 
 /* Name eines Stuecks fuer die Legende: ohne den Zusatz hinter dem Komma */
 static void
-LegendName(char *buf, word id)
+AppendLegendName(char *textBuffer, word markId)
 {
-    PutField(buf, @StrSyms, id);
-    for (; *buf; buf++) if (*buf == ',') { *buf = 0; return; }
+    AppendListField(textBuffer, @StrSyms, markId);
+    for (; *textBuffer; textBuffer++) if (*textBuffer == ',') { *textBuffer = 0; return; }
 }
 
 /* gehoert dieses Stueck in die Legende? Zeichen und Treppen/Aufzuege;
  * gleichnamige (Notausgang links/rechts) nur einmal */
 static Boolean
-NeedsLegend(word id)
+NeedsLegendEntry(word markId)
 {
-    word i, first;
+    word i, firstIndex;
 
-    if (!used[id] || (!ISSIGN(id) && (id < SYM_STAIR1 || id > SYM_LIFT))) return FALSE;
-    if (id == SYM_EXIT_R) return !used[SYM_EXIT_L];
-    first = SYM_STAIR1;
-    if (id > first && id < first + 3)
-        for (i = first; i < id; i++) if (used[i]) return FALSE;
+    if (!usedCount[markId] || (!IS_SAFETY_SIGN(markId) && (markId < SYMBOL_STAIR_FIRST || markId > SYMBOL_LIFT))) return FALSE;
+    if (markId == SYMBOL_EXIT_RIGHT) return !usedCount[SYMBOL_EXIT_LEFT];
+    firstIndex = SYMBOL_STAIR_FIRST;
+    if (markId > firstIndex && markId < firstIndex + 3)
+        for (i = firstIndex; i < markId; i++) if (usedCount[i]) return FALSE;
     return TRUE;
 }
 
 /***********************************************************************
- *              AddLegend
+ *              BuildLegend
  ***********************************************************************
  * ZWECK:       Legende neu aufbauen: jedes Zeichen und jede Farbe, die
  *              auf dem Plan vorkommt, mit Erklaerung.
- * PARAMETER:   b, y  Feld und Aufteilung
+ * PARAMETER:   box, layout  Feld und Aufteilung
  * RUECKGABE:   FALSE, wenn nicht alles hineinpasste
- * HINWEIS:     ScanPlan() muss vorher gelaufen sein.
+ * HINWEIS:     ScanPlanObjects() muss vorher gelaufen sein.
  ***********************************************************************/
 static Boolean
-AddLegend(Box *b, Layout *y)
+BuildLegend(SheetBox *box, SheetLayout *layout)
 {
-    static const FPt ux = { 0x10000, 0 };
-    char  buf[60];
-    word  list[40], n = 0, i, cols, rows, cw, bar = y->lead + 6, id;
+    static const FixedPoint unitX = { 0x10000, 0 };
+    char  textBuffer[60];
+    word  legendList[40], count = 0, i, columnCount, rowCount, columnWidth, barHeight = layout->lineLead + 6, markId;
     sword x, t;
-    FPt   c, p, q;
-    Boolean fits = TRUE;
+    FixedPoint   center, point, otherPoint;
+    Boolean legendFits = TRUE;
 
-    if (used[SYM_YOU]) list[n++] = SYM_YOU;
-    if (nRoute || nFloor[0]) list[n++] = LG_ROUTE;
-    if (nFloor[1]) list[n++] = LG_STAIR;
-    for (i = 0; i < NSYM && n < 40; i++)
-        if (i != SYM_YOU && NeedsLegend(i)) list[n++] = i;
+    if (usedCount[SYMBOL_YOU_HERE]) legendList[count++] = SYMBOL_YOU_HERE;
+    if (routeCount || floorCount[0]) legendList[count++] = LEGEND_ROUTE;
+    if (floorCount[1]) legendList[count++] = LEGEND_STAIR;
+    for (i = 0; i < CATALOG_COUNT && count < 40; i++)
+        if (i != SYMBOL_YOU_HERE && NeedsLegendEntry(i)) legendList[count++] = i;
 
-    AddBox(b->l, b->t, b->r, b->b, C_WHT, C_BLK, 0x8000, MARK_LEGEND, LG_TITLE);
-    AddBox(b->l, b->t, b->r, b->t + bar, C_GRAY, C_BLK, 0x8000, MARK_LEGEND, LG_TITLE);
-    PutField(buf, @StrFrame, 0);
-    AddLabel(b->l + 4, b->t + 1, b->r - b->l - 8, bar - 2, buf, y->font + 1, LB_BOLD, C_BLK,
-             MARK_LEGEND, LG_TITLE);
+    AddFrameBox(box->left, box->top, box->right, box->bottom, COLOR_WHITE, COLOR_BLACK_PLAN, 0x8000, MARK_LEGEND, LEGEND_TITLE);
+    AddFrameBox(box->left, box->top, box->right, box->top + barHeight, COLOR_GRAY, COLOR_BLACK_PLAN, 0x8000, MARK_LEGEND, LEGEND_TITLE);
+    AppendListField(textBuffer, @StrFrame, 0);
+    AddFrameLabel(box->left + 4, box->top + 1, box->right - box->left - 8, barHeight - 2, textBuffer, layout->fontSize + 1, LABEL_BOLD, COLOR_BLACK_PLAN,
+             MARK_LEGEND, LEGEND_TITLE);
 
-    rows = (b->b - b->t - bar - 4) / (SIGN7 + 2);
-    cols = (n > rows * 2) ? 3 : (n > rows) ? 2 : 1;
-    if (n > rows * cols) {
-        n = rows * cols;
-        fits = FALSE;
+    rowCount = (box->bottom - box->top - barHeight - 4) / (SIGN_7MM_PT + 2);
+    columnCount = (count > rowCount * 2) ? 3 : (count > rowCount) ? 2 : 1;
+    if (count > rowCount * columnCount) {
+        count = rowCount * columnCount;
+        legendFits = FALSE;
     }
-    cw = (b->r - b->l - 8) / cols;
-    for (i = 0; i < n; i++) {
-        id = list[i];
-        x = b->l + 6 + (i / rows) * cw;
-        t = b->t + bar + 4 + (i % rows) * (SIGN7 + 2);
-        c.x = MakeWWFixed(x + SIGN7 / 2);
-        c.y = MakeWWFixed(t + SIGN7 / 2);
-        if (id >= NSYM) {
+    columnWidth = (box->right - box->left - 8) / columnCount;
+    for (i = 0; i < count; i++) {
+        markId = legendList[i];
+        x = box->left + 6 + (i / rowCount) * columnWidth;
+        t = box->top + barHeight + 4 + (i % rowCount) * (SIGN_7MM_PT + 2);
+        center.x = MakeWWFixed(x + SIGN_7MM_PT / 2);
+        center.y = MakeWWFixed(t + SIGN_7MM_PT / 2);
+        if (markId >= CATALOG_COUNT) {
             /* Farbfeld, beim Fluchtweg mit Pfeil */
-            AddBox(x, t + 2, x + SIGN7, t + SIGN7 - 2, (id == LG_STAIR) ? C_STAIR : C_LGREEN,
-                   C_NONE, 0, MARK_LEGEND, id);
-            if (id == LG_ROUTE) {
-                p = q = c;
-                p.x -= MakeWWFixed(7);
-                q.x += MakeWWFixed(7);
-                ArrowLine(&p, &q, MARK_LEGEND, id);
-                p.x = q.x - MakeWWFixed(4);
-                p.y = c.y - MakeWWFixed(4);
-                ArrowLine(&p, &q, MARK_LEGEND, id);
-                p.y = c.y + MakeWWFixed(4);
-                ArrowLine(&p, &q, MARK_LEGEND, id);
+            AddFrameBox(x, t + 2, x + SIGN_7MM_PT, t + SIGN_7MM_PT - 2, (markId == LEGEND_STAIR) ? COLOR_STAIRWELL : COLOR_LIGHT_GREEN,
+                   COLOR_NONE, 0, MARK_LEGEND, markId);
+            if (markId == LEGEND_ROUTE) {
+                point = otherPoint = center;
+                point.x -= MakeWWFixed(7);
+                otherPoint.x += MakeWWFixed(7);
+                AddRouteArrow(&point, &otherPoint, MARK_LEGEND, markId);
+                point.x = otherPoint.x - MakeWWFixed(4);
+                point.y = center.y - MakeWWFixed(4);
+                AddRouteArrow(&point, &otherPoint, MARK_LEGEND, markId);
+                point.y = center.y + MakeWWFixed(4);
+                AddRouteArrow(&point, &otherPoint, MARK_LEGEND, markId);
             }
-            PutField(buf, @StrFrame, (id == LG_STAIR) ? 2 : 1);
+            AppendListField(textBuffer, @StrFrame, (markId == LEGEND_STAIR) ? 2 : 1);
         } else {
-            if (ISSIGN(id)) InsertSign(id, &c, MakeWWFixed(SIGN7), 0, MARK_LEGEND, id);
-            else InsertSymbol((id < SYM_STAIR1 + 3) ? SYM_STAIRL : id, &c, (FPt *) &ux,
-                              MmFromPt(MakeWWFixed(SIGN7 - 3)),
-                              MmFromPt(MakeWWFixed(SIGN7 - 3)), MARK_LEGEND, id);
-            LegendName(buf, id);
+            if (IS_SAFETY_SIGN(markId)) InsertSafetySign(markId, &center, MakeWWFixed(SIGN_7MM_PT), 0, MARK_LEGEND, markId);
+            else InsertCatalogPiece((markId < SYMBOL_STAIR_FIRST + 3) ? SYMBOL_STAIR_LEGEND : markId, &center, (FixedPoint *) &unitX,
+                              MmFromPoints(MakeWWFixed(SIGN_7MM_PT - 3)),
+                              MmFromPoints(MakeWWFixed(SIGN_7MM_PT - 3)), MARK_LEGEND, markId);
+            AppendLegendName(textBuffer, markId);
         }
-        AddLabel(x + SIGN7 + 3, t, cw - SIGN7 - 5, SIGN7, buf,
-                 (n > rows || y->font < 12) ? 8 : 10, 0, C_BLK, MARK_LEGEND, LG_TITLE);
+        AddFrameLabel(x + SIGN_7MM_PT + 3, t, columnWidth - SIGN_7MM_PT - 5, SIGN_7MM_PT, textBuffer,
+                 (count > rowCount || layout->fontSize < 12) ? 8 : 10, 0, COLOR_BLACK_PLAN, MARK_LEGEND, LEGEND_TITLE);
     }
-    return fits;
+    return legendFits;
 }
 
 /* Legende im eingerichteten Plan erneuern; FALSE = kein Legendenfeld */
 static Boolean
-RefreshLegend(void)
+RefreshPlanLegend(void)
 {
-    Layout y;
-    word   w, h, fo = ReadFrame(&w, &h);
-    Boolean fits;
+    SheetLayout layout;
+    word   width, height, frameOptions = ReadFrameSettings(&width, &height);
+    Boolean legendFits;
 
-    if (!(fo & FO_LEGEND)) return FALSE;
-    MakeLayout(w, h, fo, &y);
-    ScanPlan();
-    UndoBegin(@UndoLegend);
-    Deselect();
-    if (SelectMarked(MARK_LEGEND, MARK_LEGEND))
-        @call gBody::MSG_GB_DELETE_SELECTED_GROBJS();
+    if (!(frameOptions & FRAME_OPTION_LEGEND)) return FALSE;
+    MakeSheetLayout(width, height, frameOptions, &layout);
+    ScanPlanObjects();
+    BeginUndoStep(@UndoLegend);
+    DeselectAllObjects();
+    if (SelectMarkedObjects(MARK_LEGEND, MARK_LEGEND))
+        @call activeBody::MSG_GB_DELETE_SELECTED_GROBJS();
     MakeBegin();
-    fits = AddLegend(&y.leg, &y);
+    legendFits = BuildLegend(&layout.legendBox, &layout);
     MakeEnd();
-    UndoEnd();
-    Deselect();
-    if (!fits) Tell(@StrLegendFull);
+    EndUndoStep();
+    DeselectAllObjects();
+    if (!legendFits) ShowMessage(@StrLegendFull);
     return TRUE;
 }
 
 /* Mitte der freien Zeichenflaeche */
 static void
-DrawCenter(FPt *c, Layout *y)
+DrawPlanCenter(FixedPoint *center, SheetLayout *layout)
 {
-    word w, h, fo = ReadFrame(&w, &h);
+    word width, height, frameOptions = ReadFrameSettings(&width, &height);
 
-    MakeLayout(w, h, fo, y);
-    if (!(fo & FO_ANY)) {                       /* ohne Rahmen: ganzes Blatt */
-        y->draw.l = y->draw.t = 0;
-        y->draw.r = w;
-        y->draw.b = h;
+    MakeSheetLayout(width, height, frameOptions, layout);
+    if (!(frameOptions & FRAME_OPTION_ANY)) {                       /* ohne Rahmen: ganzes Blatt */
+        layout->drawBox.left = layout->drawBox.top = 0;
+        layout->drawBox.right = width;
+        layout->drawBox.bottom = height;
     }
-    c->x = MakeWWFixed(y->draw.l + y->draw.r) / 2;
-    c->y = MakeWWFixed(y->draw.t + y->draw.b) / 2;
+    center->x = MakeWWFixed(layout->drawBox.left + layout->drawBox.right) / 2;
+    center->y = MakeWWFixed(layout->drawBox.top + layout->drawBox.bottom) / 2;
 }
 
 /***********************************************************************
- *              CenterPlan
+ *              CenterWholePlan
  ***********************************************************************
  * ZWECK:       Zeichnung in die Mitte der Zeichenflaeche schieben.
  * PARAMETER:   always  FALSE: nur, wenn sie ueber die Flaeche hinausragt
  ***********************************************************************/
 static void
-CenterPlan(Boolean always)
+CenterWholePlan(Boolean always)
 {
-    Layout y;
-    FPt    lo, hi, c;
-    WWFixedAsDWord dx, dy;
+    SheetLayout layout;
+    FixedPoint    lowCorner, highCorner, center;
+    WWFixedAsDWord dxValue, dyValue;
 
-    if (!PlanBounds(&lo, &hi)) return;
-    DrawCenter(&c, &y);
+    if (!MeasurePlanBounds(&lowCorner, &highCorner)) return;
+    DrawPlanCenter(&center, &layout);
     if (!always &&
-        (sdword) lo.x >= (sdword) MakeWWFixed(y.draw.l) &&
-        (sdword) lo.y >= (sdword) MakeWWFixed(y.draw.t) &&
-        (sdword) hi.x <= (sdword) MakeWWFixed(y.draw.r) &&
-        (sdword) hi.y <= (sdword) MakeWWFixed(y.draw.b)) return;
-    dx = c.x - (lo.x + (sdword) (hi.x - lo.x) / 2);
-    dy = c.y - (lo.y + (sdword) (hi.y - lo.y) / 2);
+        (sdword) lowCorner.x >= (sdword) MakeWWFixed(layout.drawBox.left) &&
+        (sdword) lowCorner.y >= (sdword) MakeWWFixed(layout.drawBox.top) &&
+        (sdword) highCorner.x <= (sdword) MakeWWFixed(layout.drawBox.right) &&
+        (sdword) highCorner.y <= (sdword) MakeWWFixed(layout.drawBox.bottom)) return;
+    dxValue = center.x - (lowCorner.x + (sdword) (highCorner.x - lowCorner.x) / 2);
+    dyValue = center.y - (lowCorner.y + (sdword) (highCorner.y - lowCorner.y) / 2);
     @call process::MSG_GEN_PROCESS_UNDO_IGNORE_ACTIONS(FALSE);
-    MovePlan(dx, dy);
+    MoveWholePlan(dxValue, dyValue);
     @call process::MSG_GEN_PROCESS_UNDO_ACCEPT_ACTIONS();
 }
 
 /***********************************************************************
- *              SetupFrame
+ *              SetupPlanFrame
  ***********************************************************************
  * ZWECK:       Blatt einrichten: Format, Titelzeile, Verhaltensregeln,
  *              Legende, Uebersichtsplan und Planangaben.
- * PARAMETER:   fmt    Nummer in paper[]
- *              fo     FO_...
- *              title  Ueberschrift
- *              phone  Notrufnummer
+ * PARAMETER:   paperFormat    Nummer in paper[]
+ *              frameOptions     FO_...
+ *              titleText  Ueberschrift
+ *              phoneText  Notrufnummer
  *              data   die Planangaben
  ***********************************************************************/
 static void
-SetupFrame(word fmt, word fo, char *title, char *phone, char data[FR_NDATA][FIELD_LEN])
+SetupPlanFrame(word paperFormat, word frameOptions, char *titleText, char *phoneText, char data[FRAME_PART_DATA_COUNT][FIELD_LENGTH])
 {
-    static const word fireIcon[3] = { SYM_ALARM, SYM_EXIT_R, SYM_EXTING };
-    static const word accIcon[3] = { SYM_PHONE, SYM_AID, NSYM };
-    char   buf[60];
-    Layout y;
-    word   w = paper[fmt][0], h = paper[fmt][1], hh, size, n, oldW, oldH;
+    static const word fireIcon[3] = { SYMBOL_ALARM, SYMBOL_EXIT_RIGHT, SYMBOL_EXTINGUISHER };
+    static const word accIcon[3] = { SYMBOL_PHONE, SYMBOL_FIRST_AID, CATALOG_COUNT };
+    char   textBuffer[60];
+    SheetLayout layout;
+    word   width = paper[paperFormat][0], height = paper[paperFormat][1], headHeight, signSize, count, oldWidth, oldHeight;
 
-    ReadFrame(&oldW, &oldH);
+    ReadFrameSettings(&oldWidth, &oldHeight);
     /* alten Rahmen entfernen, Format umstellen */
     @call process::MSG_GEN_PROCESS_UNDO_FLUSH_ACTIONS();
     @call process::MSG_GEN_PROCESS_UNDO_IGNORE_ACTIONS(FALSE);
-    @call gBody::MSG_GB_REMOVE_ALL_GROBJS_FROM_SELECTION_LIST();
-    if (SelectMarked(MARK_FRAME, MARK_LEGEND))
-        @call gBody::MSG_GB_DELETE_SELECTED_GROBJS();
-    SetPaper(w, h);
-    StoreFrame(fo | FO_ANY, phone);
-    MakeLayout(w, h, fo, &y);
+    @call activeBody::MSG_GB_REMOVE_ALL_GROBJS_FROM_SELECTION_LIST();
+    if (SelectMarkedObjects(MARK_FRAME, MARK_LEGEND))
+        @call activeBody::MSG_GB_DELETE_SELECTED_GROBJS();
+    SetSheetPaper(width, height);
+    StoreFrameSettings(frameOptions | FRAME_OPTION_ANY, phoneText);
+    MakeSheetLayout(width, height, frameOptions, &layout);
 
     /* Titelzeile: Buchstaben mindestens 60 % ihrer Hoehe. Grossbuchstaben
      * sind etwa 0,71 der Schriftgroesse hoch. */
-    hh = y.head.b - y.head.t;
-    size = (word) ((dword) hh * 62 / 71) + 1;
-    n = strlen(title);
-    AddBox(y.head.l, y.head.t, y.head.r, h - FR_M, C_NONE, C_SGREEN, 0x18000, MARK_FRAME, FR_LINE);
-    AddBox(y.head.l, y.head.t, y.head.r, y.head.b, C_SGREEN, C_SGREEN, 0x8000, MARK_FRAME, FR_LINE);
-    AddLabel(y.head.l + 4, y.head.t + ((sword) hh - (sword) (size + size / 5)) / 2 + 4, y.head.r - y.head.l - 8,
-             size + size / 5, title, size, LB_CENTER | (n < 26 ? LB_BOLD : 0), C_WHT,
-             MARK_FRAME, FR_TITLE);
+    headHeight = layout.headBox.bottom - layout.headBox.top;
+    signSize = (word) ((dword) headHeight * 62 / 71) + 1;
+    count = strlen(titleText);
+    AddFrameBox(layout.headBox.left, layout.headBox.top, layout.headBox.right, height - FRAME_MARGIN_PT, COLOR_NONE, COLOR_SAFETY_GREEN, 0x18000, MARK_FRAME, FRAME_PART_LINE);
+    AddFrameBox(layout.headBox.left, layout.headBox.top, layout.headBox.right, layout.headBox.bottom, COLOR_SAFETY_GREEN, COLOR_SAFETY_GREEN, 0x8000, MARK_FRAME, FRAME_PART_LINE);
+    AddFrameLabel(layout.headBox.left + 4, layout.headBox.top + ((sword) headHeight - (sword) (signSize + signSize / 5)) / 2 + 4, layout.headBox.right - layout.headBox.left - 8,
+             signSize + signSize / 5, titleText, signSize, LABEL_CENTERED | (count < 26 ? LABEL_BOLD : 0), COLOR_WHITE,
+             MARK_FRAME, FRAME_PART_TITLE);
 
-    if (fo & FO_FIRE) AddRules(&y.fire, &y, @StrFire, fireIcon, C_SRED, phone);
-    if (fo & FO_ACC) AddRules(&y.acc, &y, @StrAccident, accIcon, C_SGREEN, phone);
-    if (fo & FO_LEGEND) {
-        ScanPlan();
-        AddLegend(&y.leg, &y);
+    if (frameOptions & FRAME_OPTION_FIRE) AddRuleBoxes(&layout.fireBox, &layout, @StrFire, fireIcon, COLOR_SAFETY_RED, phoneText);
+    if (frameOptions & FRAME_OPTION_ACCIDENT) AddRuleBoxes(&layout.accidentBox, &layout, @StrAccident, accIcon, COLOR_SAFETY_GREEN, phoneText);
+    if (frameOptions & FRAME_OPTION_LEGEND) {
+        ScanPlanObjects();
+        BuildLegend(&layout.legendBox, &layout);
     }
-    if (fo & FO_OVER) {
-        AddBox(y.over.l, y.over.t, y.over.r, y.over.b, C_NONE, C_BLK, 0x8000, MARK_FRAME, FR_OVER);
-        PutField(buf, @StrFrame, 3);
-        AddLabel(y.over.l + 3, y.over.t + 1, y.over.r - y.over.l - 6, 12, buf, 8, LB_BOLD, C_BLK,
-                 MARK_FRAME, FR_LINE);
+    if (frameOptions & FRAME_OPTION_OVERVIEW) {
+        AddFrameBox(layout.overviewBox.left, layout.overviewBox.top, layout.overviewBox.right, layout.overviewBox.bottom, COLOR_NONE, COLOR_BLACK_PLAN, 0x8000, MARK_FRAME, FRAME_PART_OVERVIEW);
+        AppendListField(textBuffer, @StrFrame, 3);
+        AddFrameLabel(layout.overviewBox.left + 3, layout.overviewBox.top + 1, layout.overviewBox.right - layout.overviewBox.left - 6, 12, textBuffer, 8, LABEL_BOLD, COLOR_BLACK_PLAN,
+                 MARK_FRAME, FRAME_PART_LINE);
     }
-    AddData(&y, data);
-    @call gBody::MSG_GB_REMOVE_ALL_GROBJS_FROM_SELECTION_LIST();
+    AddDataBoxes(&layout, data);
+    @call activeBody::MSG_GB_REMOVE_ALL_GROBJS_FROM_SELECTION_LIST();
     @call process::MSG_GEN_PROCESS_UNDO_ACCEPT_ACTIONS();
-    CenterPlan(w != oldW || h != oldH);         /* neues Format: in die Mitte */
-    haveLast = haveRoute = FALSE;
+    CenterWholePlan(width != oldWidth || height != oldHeight);         /* neues Format: in die Mitte */
+    haveLastWallEnd = haveRouteEnd = FALSE;
 }
 
 /***********************************************************************
- *              CheckPlan
+ *              CheckWholePlan
  ***********************************************************************
  * ZWECK:       Plan mit den Vorgaben von DIN ISO 23601 und ASR A1.3
  *              vergleichen, soweit ein Programm das kann.
- * PARAMETER:   out   Puffer (CHECK_MAX Bytes) fuer den Bericht
+ * PARAMETER:   out   Puffer (CHECK_REPORT_MAX Bytes) fuer den Bericht
  ***********************************************************************/
-#define CR_OK       0                   /* erfuellt */
-#define CR_BAD      1                   /* fehlt oder verstoesst */
-#define CR_NOTE     2                   /* bitte selbst pruefen */
+#define CHECK_RESULT_OK       0                   /* erfuellt */
+#define CHECK_RESULT_BAD      1                   /* fehlt oder verstoesst */
+#define CHECK_RESULT_NOTE     2                   /* bitte selbst pruefen */
 
-static word nBad, nNote;
+static word checkBadCount, checkNoteCount;
 
 static char *
-Check(char *p, word level, word text)
+AddCheckLine(char *textEnd, word level, word text)
 {
-    if (level == CR_BAD) nBad++;
-    if (level == CR_NOTE) nNote++;
-    p = PutField(p, @StrLevel, level);
-    p = PutField(p, @StrCheck, text);
-    return PutS(p, "\r");
+    if (level == CHECK_RESULT_BAD) checkBadCount++;
+    if (level == CHECK_RESULT_NOTE) checkNoteCount++;
+    textEnd = AppendListField(textEnd, @StrLevel, level);
+    textEnd = AppendListField(textEnd, @StrCheck, text);
+    return AppendText(textEnd, "\r");
 }
 
 static void
-CheckPlan(char *out)
+CheckWholePlan(char *outputText)
 {
-    char  buf[FIELD_LEN + 1], *p = out;
-    word  w, h, fo, small, i, missing = 0;
+    char  textBuffer[FIELD_LENGTH + 1], *textEnd = outputText;
+    word  width, height, frameOptions, smallSide, i, missingCount = 0;
 
-    nBad = nNote = 0;
-    fo = ReadFrame(&w, &h);
-    small = (w < h) ? w : h;
-    ScanPlan();
-    CollectWalls();
+    checkBadCount = checkNoteCount = 0;
+    frameOptions = ReadFrameSettings(&width, &height);
+    smallSide = (width < height) ? width : height;
+    ScanPlanObjects();
+    CollectPlanWalls();
 
     /* Rahmen */
-    p = Check(p, FindFrame(FR_TITLE) ? CR_OK : CR_BAD, 0);
-    p = Check(p, FindFrame(FR_FIRE) ? CR_OK : CR_BAD, 1);
-    p = Check(p, FindFrame(FR_ACC) ? CR_OK : CR_BAD, 2);
-    for (i = 0; i < FR_NDATA; i++) {
-        ReadFrameText(FR_DATA + i, buf, FIELD_LEN);
-        if (!*buf) missing++;
+    textEnd = AddCheckLine(textEnd, FindFramePart(FRAME_PART_TITLE) ? CHECK_RESULT_OK : CHECK_RESULT_BAD, 0);
+    textEnd = AddCheckLine(textEnd, FindFramePart(FRAME_PART_FIRE) ? CHECK_RESULT_OK : CHECK_RESULT_BAD, 1);
+    textEnd = AddCheckLine(textEnd, FindFramePart(FRAME_PART_ACCIDENT) ? CHECK_RESULT_OK : CHECK_RESULT_BAD, 2);
+    for (i = 0; i < FRAME_PART_DATA_COUNT; i++) {
+        ReadFramePartText(FRAME_PART_DATA + i, textBuffer, FIELD_LENGTH);
+        if (!*textBuffer) missingCount++;
     }
-    p = Check(p, missing ? CR_BAD : CR_OK, 3);
+    textEnd = AddCheckLine(textEnd, missingCount ? CHECK_RESULT_BAD : CHECK_RESULT_OK, 3);
     /* 5 % Toleranz: A3 ist 842 x 1191, A4 ist 595 x 842 Punkte gross */
-    p = Check(p, (small >= 800) ? CR_OK : (small >= 565) ? CR_NOTE : CR_BAD,
-              (small >= 800) ? 4 : 5);
-    p = Check(p, (gScale <= 250) ? CR_OK : (gScale <= 350) ? CR_NOTE : CR_BAD,
-              (gScale <= 250) ? 6 : 7);
+    textEnd = AddCheckLine(textEnd, (smallSide >= 800) ? CHECK_RESULT_OK : (smallSide >= 565) ? CHECK_RESULT_NOTE : CHECK_RESULT_BAD,
+              (smallSide >= 800) ? 4 : 5);
+    textEnd = AddCheckLine(textEnd, (activeScale <= 250) ? CHECK_RESULT_OK : (activeScale <= 350) ? CHECK_RESULT_NOTE : CHECK_RESULT_BAD,
+              (activeScale <= 250) ? 6 : 7);
 
     /* Grundriss und Fluchtweg */
-    p = Check(p, nWalls ? CR_OK : CR_BAD, 8);
-    if (nWalls) p = Check(p, (nThinOut || nThinIn) ? CR_BAD : CR_OK, 9);
-    p = Check(p, (used[SYM_YOU] == 1) ? CR_OK : CR_BAD, 10);
-    p = Check(p, (nRoute || nFloor[0]) ? CR_OK : CR_BAD, 11);
-    p = Check(p, (used[SYM_EXIT_L] || used[SYM_EXIT_R]) ? CR_OK : CR_BAD, 12);
+    textEnd = AddCheckLine(textEnd, wallCount ? CHECK_RESULT_OK : CHECK_RESULT_BAD, 8);
+    if (wallCount) textEnd = AddCheckLine(textEnd, (thinRouteOutsideCount || thinRouteInsideCount) ? CHECK_RESULT_BAD : CHECK_RESULT_OK, 9);
+    textEnd = AddCheckLine(textEnd, (usedCount[SYMBOL_YOU_HERE] == 1) ? CHECK_RESULT_OK : CHECK_RESULT_BAD, 10);
+    textEnd = AddCheckLine(textEnd, (routeCount || floorCount[0]) ? CHECK_RESULT_OK : CHECK_RESULT_BAD, 11);
+    textEnd = AddCheckLine(textEnd, (usedCount[SYMBOL_EXIT_LEFT] || usedCount[SYMBOL_EXIT_RIGHT]) ? CHECK_RESULT_OK : CHECK_RESULT_BAD, 12);
 
     /* Einrichtungen: nur vorgeschrieben, wo es sie gibt */
-    p = Check(p, used[SYM_ASSEMBLY] ? CR_OK : CR_NOTE, 13);
-    p = Check(p, used[SYM_AID] ? CR_OK : CR_NOTE, 14);
-    p = Check(p, used[SYM_EXTING] ? CR_OK : CR_NOTE, 15);
-    p = Check(p, (used[SYM_ALARM] || used[SYM_ALPHONE]) ? CR_OK : CR_NOTE, 16);
-    if (used[SYM_LIFT] && !used[SYM_LIFT_NO]) p = Check(p, CR_NOTE, 17);
-    p = Check(p, (minSign + 0x4000 >= PT_PER_MM * SIGN_MIN) ? CR_OK : CR_BAD, 18);
+    textEnd = AddCheckLine(textEnd, usedCount[SYMBOL_ASSEMBLY] ? CHECK_RESULT_OK : CHECK_RESULT_NOTE, 13);
+    textEnd = AddCheckLine(textEnd, usedCount[SYMBOL_FIRST_AID] ? CHECK_RESULT_OK : CHECK_RESULT_NOTE, 14);
+    textEnd = AddCheckLine(textEnd, usedCount[SYMBOL_EXTINGUISHER] ? CHECK_RESULT_OK : CHECK_RESULT_NOTE, 15);
+    textEnd = AddCheckLine(textEnd, (usedCount[SYMBOL_ALARM] || usedCount[SYMBOL_ALARM_PHONE]) ? CHECK_RESULT_OK : CHECK_RESULT_NOTE, 16);
+    if (usedCount[SYMBOL_LIFT] && !usedCount[SYMBOL_LIFT_NOT_IN_FIRE]) textEnd = AddCheckLine(textEnd, CHECK_RESULT_NOTE, 17);
+    textEnd = AddCheckLine(textEnd, (smallestSign + 0x4000 >= POINTS_PER_MM * SIGN_MIN_MM) ? CHECK_RESULT_OK : CHECK_RESULT_BAD, 18);
 
     /* Legende: alles erklaert, nichts ueberzaehlig? */
-    missing = !inLegend[LG_TITLE];
-    for (i = 0; i < NSYM; i++) if (!NeedsLegend(i) != !inLegend[i]) missing++;
-    if (!(nRoute || nFloor[0]) != !inLegend[LG_ROUTE]) missing++;
-    if (!nFloor[1] != !inLegend[LG_STAIR]) missing++;
-    p = Check(p, missing ? CR_BAD : CR_OK, 19);
+    missingCount = !inLegend[LEGEND_TITLE];
+    for (i = 0; i < CATALOG_COUNT; i++) if (!NeedsLegendEntry(i) != !inLegend[i]) missingCount++;
+    if (!(routeCount || floorCount[0]) != !inLegend[LEGEND_ROUTE]) missingCount++;
+    if (!floorCount[1] != !inLegend[LEGEND_STAIR]) missingCount++;
+    textEnd = AddCheckLine(textEnd, missingCount ? CHECK_RESULT_BAD : CHECK_RESULT_OK, 19);
 
     /* was nur ein Mensch beurteilen kann */
-    p = Check(p, CR_NOTE, (fo & FO_OVER) ? 20 : 21);
-    p = Check(p, CR_NOTE, 22);
-    p = Check(p, CR_NOTE, 23);
+    textEnd = AddCheckLine(textEnd, CHECK_RESULT_NOTE, (frameOptions & FRAME_OPTION_OVERVIEW) ? 20 : 21);
+    textEnd = AddCheckLine(textEnd, CHECK_RESULT_NOTE, 22);
+    textEnd = AddCheckLine(textEnd, CHECK_RESULT_NOTE, 23);
 
-    p = PutS(p, "\r");
-    p = PutN(p, nBad, 1);
-    p = PutField(p, @StrLevel, 3);
-    p = PutN(p, nNote, 1);
-    p = PutField(p, @StrLevel, 4);
+    textEnd = AppendText(textEnd, "\r");
+    textEnd = AppendNumber(textEnd, checkBadCount, 1);
+    textEnd = AppendListField(textEnd, @StrLevel, 3);
+    textEnd = AppendNumber(textEnd, checkNoteCount, 1);
+    textEnd = AppendListField(textEnd, @StrLevel, 4);
 }
 
 #pragma code_seg()

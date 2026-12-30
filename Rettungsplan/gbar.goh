@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Rettungsplan 1.1 fuer FreeGEOS
+ *  PROJEKT:   Rettungsplan 1.1.3 fuer FreeGEOS
  *  DATEI:     gbar.goh  -  Werkzeuggruppen der Leiste "Plan"
  *
  *  GEOS kennt Werkzeuge nur als Teil einer Steuerung (GenControlClass).
@@ -10,12 +10,12 @@
  *  kasten legen. Eine Leiste bricht immer zwischen zwei Gruppen um,
  *  nie innerhalb. Darum sind es sechs kleine Gruppen:
  *
- *    BK_BUILD   Wand, Raum, Tuer, Fenster
- *    BK_ROUTE   Fluchtflaeche, Fluchtweg, Zeichen, Standort
- *    BK_TEXT    Raumname, Mass
- *    BK_DIALOG  Zeichen waehlen, Plan einrichten
- *    BK_SETWALL Vorgaben: Wanddicke, Tuerart und -breite, Fensterbreite
- *    BK_SETPLAN Vorgaben: Raumname, Fluchtflaeche, Fluchtwegbreite
+ *    TOOLBAR_BUILD   Wand, Raum, Tuer, Fenster
+ *    TOOLBAR_ROUTE   Fluchtflaeche, Fluchtweg, Zeichen, Standort
+ *    TOOLBAR_TEXT    Raumname, Mass
+ *    TOOLBAR_DIALOG  Zeichen waehlen, Plan einrichten
+ *    TOOLBAR_SET_WALL Vorgaben: Wanddicke, Tuerart und -breite, Fensterbreite
+ *    TOOLBAR_SET_PLAN Vorgaben: Raumname, Fluchtflaeche, Fluchtwegbreite
  *
  *  GBarClass ist die gemeinsame Klasse der sechs Steuerungen; welche
  *  Gruppe ein Objekt liefert, sagt GBRI_kind.
@@ -58,22 +58,22 @@
 }
 @object GenItemClass GBTWall = {
     GI_visMoniker = list { @GToolWallMoniker };
-    GII_identifier = T_WALL;
+    GII_identifier = TOOL_WALL;
     ATTR_GEN_FOCUS_HELP = @HelpWall;
 }
 @object GenItemClass GBTRoom = {
     GI_visMoniker = list { @GToolRoomMoniker };
-    GII_identifier = T_ROOM;
+    GII_identifier = TOOL_ROOM;
     ATTR_GEN_FOCUS_HELP = @HelpRoom;
 }
 @object GenItemClass GBTDoor = {
     GI_visMoniker = list { @GToolDoorMoniker };
-    GII_identifier = T_DOOR;
+    GII_identifier = TOOL_DOOR;
     ATTR_GEN_FOCUS_HELP = @HelpDoor;
 }
 @object GenItemClass GBTWindow = {
     GI_visMoniker = list { @GToolWindowMoniker };
-    GII_identifier = T_WINDOW;
+    GII_identifier = TOOL_WINDOW;
     ATTR_GEN_FOCUS_HELP = @HelpWindow;
 }
 @end BarBuildUI;
@@ -90,22 +90,22 @@
 }
 @object GenItemClass GBTFloor = {
     GI_visMoniker = list { @GToolFloorMoniker };
-    GII_identifier = T_FLOOR;
+    GII_identifier = TOOL_FLOOR;
     ATTR_GEN_FOCUS_HELP = @HelpFloor;
 }
 @object GenItemClass GBTRoute = {
     GI_visMoniker = list { @GToolRouteMoniker };
-    GII_identifier = T_ROUTE;
+    GII_identifier = TOOL_ROUTE;
     ATTR_GEN_FOCUS_HELP = @HelpRoute;
 }
 @object GenItemClass GBTSymbol = {
     GI_visMoniker = list { @GToolSymbolMoniker };
-    GII_identifier = T_SYMBOL;
+    GII_identifier = TOOL_SYMBOL;
     ATTR_GEN_FOCUS_HELP = @HelpSymbol;
 }
 @object GenItemClass GBTYou = {
     GI_visMoniker = list { @GToolYouMoniker };
-    GII_identifier = T_YOU;
+    GII_identifier = TOOL_YOU_HERE;
     ATTR_GEN_FOCUS_HELP = @HelpYou;
 }
 @end BarRouteUI;
@@ -122,12 +122,12 @@
 }
 @object GenItemClass GBTArea = {
     GI_visMoniker = list { @GToolAreaMoniker };
-    GII_identifier = T_AREA;
+    GII_identifier = TOOL_AREA;
     ATTR_GEN_FOCUS_HELP = @HelpArea;
 }
 @object GenItemClass GBTDim = {
     GI_visMoniker = list { @GToolDimMoniker };
-    GII_identifier = T_DIM;
+    GII_identifier = TOOL_DIMENSION;
     ATTR_GEN_FOCUS_HELP = @HelpDim;
 }
 @end BarTextUI;
@@ -196,14 +196,14 @@
 }
 @object GenItemGroupClass GPDoorKindList = {
     GI_comp = @GPDK0, @GPDK1, @GPDK2, @GPDK3;
-    GIGI_selection = DK_SINGLE;
+    GIGI_selection = DOOR_SINGLE;
     GIGI_destination = process;
     GIGI_applyMsg = MSG_GP_SET_DOOR_KIND;
 }
-@object GenItemClass GPDK0 = { GI_visMoniker = "Dreht\237r";     GII_identifier = DK_SINGLE; }
-@object GenItemClass GPDK1 = { GI_visMoniker = "Doppelt\237r";   GII_identifier = DK_DOUBLE; }
-@object GenItemClass GPDK2 = { GI_visMoniker = "Schiebet\237r"; GII_identifier = DK_SLIDE; }
-@object GenItemClass GPDK3 = { GI_visMoniker = "Durchgang";      GII_identifier = DK_OPEN; }
+@object GenItemClass GPDK0 = { GI_visMoniker = "Dreht\237r";     GII_identifier = DOOR_SINGLE; }
+@object GenItemClass GPDK1 = { GI_visMoniker = "Doppelt\237r";   GII_identifier = DOOR_DOUBLE; }
+@object GenItemClass GPDK2 = { GI_visMoniker = "Schiebet\237r"; GII_identifier = DOOR_SLIDING; }
+@object GenItemClass GPDK3 = { GI_visMoniker = "Durchgang";      GII_identifier = DOOR_OPENING; }
 @object GenItemGroupClass GPDoorList = {
     GI_comp = @GPD635, @GPD760, @GPD885, @GPD1010, @GPD1135, @GPD1260,
               @GPD1510, @GPD1760, @GPD2010, @GPD2510;
@@ -339,7 +339,7 @@
 @start PlanBarUI;
 
 @object GBarClass GBarBuild = {
-    GBRI_kind = BK_BUILD;
+    GBRI_kind = TOOLBAR_BUILD;
     ATTR_GEN_CONTROL_PROHIBIT_UI = (0xffff);        /* nur Werkzeuge */
     HINT_GEN_CONTROL_TOOLBOX_ONLY;
 }
@@ -348,7 +348,7 @@
     HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
 }
 @object GBarClass GBarRoute = {
-    GBRI_kind = BK_ROUTE;
+    GBRI_kind = TOOLBAR_ROUTE;
     ATTR_GEN_CONTROL_PROHIBIT_UI = (0xffff);        /* nur Werkzeuge */
     HINT_GEN_CONTROL_TOOLBOX_ONLY;
 }
@@ -357,7 +357,7 @@
     HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
 }
 @object GBarClass GBarText = {
-    GBRI_kind = BK_TEXT;
+    GBRI_kind = TOOLBAR_TEXT;
     ATTR_GEN_CONTROL_PROHIBIT_UI = (0xffff);        /* nur Werkzeuge */
     HINT_GEN_CONTROL_TOOLBOX_ONLY;
 }
@@ -366,7 +366,7 @@
     HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
 }
 @object GBarClass GBarDialog = {
-    GBRI_kind = BK_DIALOG;
+    GBRI_kind = TOOLBAR_DIALOG;
     ATTR_GEN_CONTROL_PROHIBIT_UI = (0xffff);        /* nur Werkzeuge */
     HINT_GEN_CONTROL_TOOLBOX_ONLY;
 }
@@ -375,7 +375,7 @@
     HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
 }
 @object GBarClass GBarSetWall = {
-    GBRI_kind = BK_SETWALL;
+    GBRI_kind = TOOLBAR_SET_WALL;
     ATTR_GEN_CONTROL_PROHIBIT_UI = (0xffff);        /* nur Werkzeuge */
     HINT_GEN_CONTROL_TOOLBOX_ONLY;
 }
@@ -384,7 +384,7 @@
     HINT_SAME_ORIENTATION_AS_PARENT; HINT_MINIMIZE_CHILD_SPACING;
 }
 @object GBarClass GBarSetPlan = {
-    GBRI_kind = BK_SETPLAN;
+    GBRI_kind = TOOLBAR_SET_PLAN;
     ATTR_GEN_CONTROL_PROHIBIT_UI = (0xffff);        /* nur Werkzeuge */
     HINT_GEN_CONTROL_TOOLBOX_ONLY;
 }
@@ -434,57 +434,57 @@
  *             die sie gebraucht werden
  * ...Feat[]   einzeln abschaltbare Werkzeuge mit Namen; Zeile n = Bit n
  ***********************************************************************/
-#define DIRECT  GCCF_IS_DIRECTLY_A_FEATURE
+#define FEATURE_DIRECT  GCCF_IS_DIRECTLY_A_FEATURE
 
-static const GenControlChildInfo barBuildChild[] = {
+static const GenControlChildInfo barBuildChildren[] = {
     { OptrToChunk(@GBBuildList), 0x000f, 0 }
 };
-static const GenControlFeaturesInfo barBuildFeat[] = {
+static const GenControlFeaturesInfo barBuildFeatures[] = {
     { OptrToChunk(@GBTWall), @HelpWall, 0 },
     { OptrToChunk(@GBTRoom), @HelpRoom, 0 },
     { OptrToChunk(@GBTDoor), @HelpDoor, 0 },
     { OptrToChunk(@GBTWindow), @HelpWindow, 0 }
 };
-static const GenControlChildInfo barRouteChild[] = {
+static const GenControlChildInfo barRouteChildren[] = {
     { OptrToChunk(@GBRouteList), 0x000f, 0 }
 };
-static const GenControlFeaturesInfo barRouteFeat[] = {
+static const GenControlFeaturesInfo barRouteFeatures[] = {
     { OptrToChunk(@GBTFloor), @HelpFloor, 0 },
     { OptrToChunk(@GBTRoute), @HelpRoute, 0 },
     { OptrToChunk(@GBTSymbol), @HelpSymbol, 0 },
     { OptrToChunk(@GBTYou), @HelpYou, 0 }
 };
-static const GenControlChildInfo barTextChild[] = {
+static const GenControlChildInfo barTextChildren[] = {
     { OptrToChunk(@GBTextList), 0x0003, 0 }
 };
-static const GenControlFeaturesInfo barTextFeat[] = {
+static const GenControlFeaturesInfo barTextFeatures[] = {
     { OptrToChunk(@GBTArea), @HelpArea, 0 },
     { OptrToChunk(@GBTDim), @HelpDim, 0 }
 };
-static const GenControlChildInfo barDialogChild[] = {
-    { OptrToChunk(@GBSignTrigger), 0x0001, DIRECT },
-    { OptrToChunk(@GBFrameTrigger), 0x0002, DIRECT }
+static const GenControlChildInfo barDialogChildren[] = {
+    { OptrToChunk(@GBSignTrigger), 0x0001, FEATURE_DIRECT },
+    { OptrToChunk(@GBFrameTrigger), 0x0002, FEATURE_DIRECT }
 };
-static const GenControlFeaturesInfo barDialogFeat[] = {
+static const GenControlFeaturesInfo barDialogFeatures[] = {
     { OptrToChunk(@GBSignTrigger), @HelpPickSign, 0 },
     { OptrToChunk(@GBFrameTrigger), @HelpPickFrame, 0 }
 };
-static const GenControlChildInfo barSetWallChild[] = {
-    { OptrToChunk(@GBWallPop), 0x0001, DIRECT },
-    { OptrToChunk(@GBDoorPop), 0x0002, DIRECT },
-    { OptrToChunk(@GBWinPop), 0x0004, DIRECT }
+static const GenControlChildInfo barSetWallChildren[] = {
+    { OptrToChunk(@GBWallPop), 0x0001, FEATURE_DIRECT },
+    { OptrToChunk(@GBDoorPop), 0x0002, FEATURE_DIRECT },
+    { OptrToChunk(@GBWinPop), 0x0004, FEATURE_DIRECT }
 };
-static const GenControlFeaturesInfo barSetWallFeat[] = {
+static const GenControlFeaturesInfo barSetWallFeatures[] = {
     { OptrToChunk(@GBWallPop), @HelpPickWall, 0 },
     { OptrToChunk(@GBDoorPop), @HelpPickDoor, 0 },
     { OptrToChunk(@GBWinPop), @HelpPickWindow, 0 }
 };
-static const GenControlChildInfo barSetPlanChild[] = {
-    { OptrToChunk(@GBNamePop), 0x0001, DIRECT },
-    { OptrToChunk(@GBFloorPop), 0x0002, DIRECT },
-    { OptrToChunk(@GBRoutePop), 0x0004, DIRECT }
+static const GenControlChildInfo barSetPlanChildren[] = {
+    { OptrToChunk(@GBNamePop), 0x0001, FEATURE_DIRECT },
+    { OptrToChunk(@GBFloorPop), 0x0002, FEATURE_DIRECT },
+    { OptrToChunk(@GBRoutePop), 0x0004, FEATURE_DIRECT }
 };
-static const GenControlFeaturesInfo barSetPlanFeat[] = {
+static const GenControlFeaturesInfo barSetPlanFeatures[] = {
     { OptrToChunk(@GBNamePop), @HelpPickName, 0 },
     { OptrToChunk(@GBFloorPop), @HelpPickFloor, 0 },
     { OptrToChunk(@GBRoutePop), @HelpPickRoute, 0 }
@@ -493,23 +493,23 @@ static const GenControlFeaturesInfo barSetPlanFeat[] = {
 /* je Gruppe: Schluessel in GEOS.INI, Name, Vorlage und Tabellen */
 typedef struct {
     const char *key;
-    optr name, templ;
-    const GenControlChildInfo *child;
-    word nChild;
-    const GenControlFeaturesInfo *feat;
-    word nFeat;
-} BarInfo;
+    optr name, templateObject;
+    const GenControlChildInfo *children;
+    word childCount;
+    const GenControlFeaturesInfo *features;
+    word featureCount;
+} ToolBarInfo;
 
-#define BAR(k, n, t, c, f) \
+#define TOOLBAR_ENTRY(k, n, t, c, f) \
     { k, n, t, c, sizeof(c) / sizeof(c[0]), f, sizeof(f) / sizeof(f[0]) }
 
-static const BarInfo barInfo[] = {              /* Reihenfolge BK_... */
-    BAR("planBuild", @NameBarBuild, @GBBuildList, barBuildChild, barBuildFeat),
-    BAR("planRoute", @NameBarRoute, @GBRouteList, barRouteChild, barRouteFeat),
-    BAR("planText", @NameBarText, @GBTextList, barTextChild, barTextFeat),
-    BAR("planDialog", @NameBarDialog, @GBSignTrigger, barDialogChild, barDialogFeat),
-    BAR("planSetWall", @NameBarSetWall, @GBWallPop, barSetWallChild, barSetWallFeat),
-    BAR("planSetPlan", @NameBarSetPlan, @GBNamePop, barSetPlanChild, barSetPlanFeat)
+static const ToolBarInfo toolBarInfos[] = {              /* Reihenfolge BK_... */
+    TOOLBAR_ENTRY("planBuild", @NameBarBuild, @GBBuildList, barBuildChildren, barBuildFeatures),
+    TOOLBAR_ENTRY("planRoute", @NameBarRoute, @GBRouteList, barRouteChildren, barRouteFeatures),
+    TOOLBAR_ENTRY("planText", @NameBarText, @GBTextList, barTextChildren, barTextFeatures),
+    TOOLBAR_ENTRY("planDialog", @NameBarDialog, @GBSignTrigger, barDialogChildren, barDialogFeatures),
+    TOOLBAR_ENTRY("planSetWall", @NameBarSetWall, @GBWallPop, barSetWallChildren, barSetWallFeatures),
+    TOOLBAR_ENTRY("planSetPlan", @NameBarSetPlan, @GBNamePop, barSetPlanChildren, barSetPlanFeatures)
 };
 
 #pragma code_seg("BarCode")
@@ -525,43 +525,43 @@ static const BarInfo barInfo[] = {              /* Reihenfolge BK_... */
  * Dialog die Gruppe mit Namen anzeigen und ihre Knoepfe verdoppeln. */
 @method GBarClass, MSG_GEN_CONTROL_GET_INFO
 {
-    const BarInfo *b = &barInfo[pself->GBRI_kind];
+    const ToolBarInfo *secondValue = &toolBarInfos[pself->GBRI_kind];
 
     memset(info, 0, sizeof(GenControlBuildInfo));
-    info->GCBI_initFileKey = b->key;
-    info->GCBI_controllerName = b->name;
-    info->GCBI_toolBlock = OptrToHandle(b->templ);
-    info->GCBI_toolList = b->child;
-    info->GCBI_toolCount = b->nChild;
-    info->GCBI_toolFeaturesList = b->feat;
-    info->GCBI_toolFeaturesCount = b->nFeat;
-    info->GCBI_toolFeatures = (1 << b->nFeat) - 1;      /* alle zeigen */
+    info->GCBI_initFileKey = secondValue->key;
+    info->GCBI_controllerName = secondValue->name;
+    info->GCBI_toolBlock = OptrToHandle(secondValue->templateObject);
+    info->GCBI_toolList = secondValue->children;
+    info->GCBI_toolCount = secondValue->childCount;
+    info->GCBI_toolFeaturesList = secondValue->features;
+    info->GCBI_toolFeaturesCount = secondValue->featureCount;
+    info->GCBI_toolFeatures = (1 << secondValue->featureCount) - 1;      /* alle zeigen */
 }
 
-/* in der Liste list im Block mh den Eintrag sel waehlen */
+/* in der Liste listObject im Block memoryHandle den Eintrag selectionIndex waehlen */
 static void _near
-Choose(MemHandle mh, optr list, word sel)
+ChooseListSelection(MemHandle memoryHandle, optr listObject, word selectionIndex)
 {
-    list = ConstructOptr(mh, OptrToChunk(list));
-    @call list::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(sel, FALSE);
+    listObject = ConstructOptr(memoryHandle, OptrToChunk(listObject));
+    @call listObject::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(selectionIndex, FALSE);
 }
 
-/* Werkzeug t in der Gruppe zeigen; gehoert es zu einer anderen, ist hier
+/* Werkzeug top in der Gruppe zeigen; gehoert es zu einer anderen, ist hier
  * keins gewaehlt */
 static void _near
-ChooseTool(MemHandle mh, word kind, word t)
+ChoosePlanTool(MemHandle memoryHandle, word barKind, word top)
 {
     static const byte owner[] = {               /* Gruppe je Werkzeug T_... */
-        0xff, BK_BUILD, BK_BUILD, BK_BUILD, BK_BUILD, BK_ROUTE, BK_TEXT,
-        BK_TEXT, BK_ROUTE, BK_ROUTE, BK_ROUTE
+        0xff, TOOLBAR_BUILD, TOOLBAR_BUILD, TOOLBAR_BUILD, TOOLBAR_BUILD, TOOLBAR_ROUTE, TOOLBAR_TEXT,
+        TOOLBAR_TEXT, TOOLBAR_ROUTE, TOOLBAR_ROUTE, TOOLBAR_ROUTE
     };
-    optr list = barInfo[kind].templ;            /* die Liste ist das erste Objekt */
+    optr listObject = toolBarInfos[barKind].templateObject;            /* die Liste ist das erste Objekt */
 
-    if (owner[t] == kind) {
-        Choose(mh, list, t);
+    if (owner[top] == barKind) {
+        ChooseListSelection(memoryHandle, listObject, top);
     } else {
-        list = ConstructOptr(mh, OptrToChunk(list));
-        @call list::MSG_GEN_ITEM_GROUP_SET_NONE_SELECTED(FALSE);
+        listObject = ConstructOptr(memoryHandle, OptrToChunk(listObject));
+        @call listObject::MSG_GEN_ITEM_GROUP_SET_NONE_SELECTED(FALSE);
     }
 }
 
@@ -573,24 +573,24 @@ ChooseTool(MemHandle mh, word kind, word t)
  ***********************************************************************/
 @method GBarClass, MSG_GEN_CONTROL_TWEAK_DUPLICATED_TOOLBOX_UI
 {
-    word kind = pself->GBRI_kind;
+    word barKind = pself->GBRI_kind;
 
-    switch (kind) {
-        case BK_BUILD:
-        case BK_ROUTE:
-        case BK_TEXT:
-            ChooseTool(toolBlock, kind, curTool);
+    switch (barKind) {
+        case TOOLBAR_BUILD:
+        case TOOLBAR_ROUTE:
+        case TOOLBAR_TEXT:
+            ChoosePlanTool(toolBlock, barKind, currentTool);
             break;
-        case BK_SETWALL:
-            Choose(toolBlock, @GPWallList, wallMm);
-            Choose(toolBlock, @GPDoorKindList, doorKind);
-            Choose(toolBlock, @GPDoorList, doorMm);
-            Choose(toolBlock, @GPWinList, winMm);
+        case TOOLBAR_SET_WALL:
+            ChooseListSelection(toolBlock, @GPWallList, wallThicknessMm);
+            ChooseListSelection(toolBlock, @GPDoorKindList, doorKind);
+            ChooseListSelection(toolBlock, @GPDoorList, doorWidthMm);
+            ChooseListSelection(toolBlock, @GPWinList, windowWidthMm);
             break;
-        case BK_SETPLAN:
-            Choose(toolBlock, @GPNameList, roomName);
-            Choose(toolBlock, @GPFloorList, floorKind);
-            Choose(toolBlock, @GPRouteList, routeMm);
+        case TOOLBAR_SET_PLAN:
+            ChooseListSelection(toolBlock, @GPNameList, roomNameIndex);
+            ChooseListSelection(toolBlock, @GPFloorList, floorAreaKind);
+            ChooseListSelection(toolBlock, @GPRouteList, routeWidthMm);
             break;
     }
 }
@@ -598,18 +598,18 @@ ChooseTool(MemHandle mh, word kind, word t)
 /***********************************************************************
  *              MSG_GBR_SHOW_TOOL
  ***********************************************************************
- * ZWECK:       Anderes Werkzeug anzeigen (SetTool() in gtool.goh ruft das
+ * ZWECK:       Anderes Werkzeug anzeigen (SetCurrentTool() in gtool.goh ruft das
  *              fuer die drei Gruppen mit Werkzeugen auf).
  ***********************************************************************/
 @method GBarClass, MSG_GBR_SHOW_TOOL
 {
-    word kind = pself->GBRI_kind;
+    word barKind = pself->GBRI_kind;
     TempGenControlInstance *t;
 
     /* Hat der Benutzer die Gruppe ausgeblendet, gibt es keine Knoepfe */
     if (!ObjVarFindData(oself, TEMP_GEN_CONTROL_INSTANCE)) return;
     t = ObjVarDerefData(oself, TEMP_GEN_CONTROL_INSTANCE);
-    if (t->TGCI_toolBlock) ChooseTool(t->TGCI_toolBlock, kind, tool);
+    if (t->TGCI_toolBlock) ChoosePlanTool(t->TGCI_toolBlock, barKind, tool);
 }
 
 #pragma code_seg()

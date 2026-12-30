@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Rettungsplan 1.1 fuer FreeGEOS
+ *  PROJEKT:   Rettungsplan 1.1.3 fuer FreeGEOS
  *  DATEI:     rettpl.goc  -  Hauptdatei: Typen, Klassen, Variablen,
  *                            Programm- und Dokumentobjekte
  *
@@ -31,7 +31,7 @@
  *    Damit das Programm eine Wand oder ein Zeichen spaeter wiedererkennt
  *    (Tueren fangen, Legende fuellen, Plan pruefen), traegt das
  *    Linienattribut eine Marke: die Gehrungsgrenze (miterLimit), die bei
- *    diesen Objekten sonst keine Wirkung hat. Siehe MARK_... und GetMark().
+ *    diesen Objekten sonst keine Wirkung hat. Siehe MARK_... und ReadMark().
  *
  *  AUFTEILUNG DES QUELLTEXTS
  *    rettpl.goc   diese Datei
@@ -59,7 +59,7 @@
  *  MASSE
  *    In der Wirklichkeit wird in ganzen Millimetern gerechnet (sdword),
  *    auf dem Blatt in Punkten mit 16 Bit Nachkomma (WWFixedAsDWord).
- *    PtFromMm() und MmFromPt() rechnen mit dem Massstab um.
+ *    PointsFromMm() und MmFromPoints() rechnen mit dem Massstab um.
  *
  *  Umlaute in C-Texten im GEOS-Zeichensatz: \212 = ae, \232 = oe,
  *  \237 = ue, \247 = ss, \200 = Ae, \205 = Oe, \206 = Ue.
@@ -104,69 +104,69 @@
 #define PROTO_MINOR     0
 
 #define RULER_SIZE      15              /* Breite der Lineale (Bildpunkte) */
-#define DEF_WIDTH       1191            /* Vorgabe: DIN A3 quer (Punkte) */
-#define DEF_HEIGHT      842
-#define DEF_MARGIN      20              /* Vorgabe: Rand des Blatts */
-#define DEF_SCALE       100             /* Vorgabe: Massstab 1:100 */
+#define DEFAULT_SHEET_WIDTH       1191            /* Vorgabe: DIN A3 quer (Punkte) */
+#define DEFAULT_SHEET_HEIGHT      842
+#define DEFAULT_SHEET_MARGIN      20              /* Vorgabe: Rand des Blatts */
+#define DEFAULT_SCALE       100             /* Vorgabe: Massstab 1:100 */
 
 /* ---- Werkzeuge der Leiste "Plan" ---- */
-#define T_NONE          0               /* keins: GeoDraw-Werkzeug aktiv */
-#define T_WALL          1               /* Wand ziehen */
-#define T_ROOM          2               /* rechteckigen Raum aufziehen */
-#define T_DOOR          3               /* Tuer in eine Wand setzen */
-#define T_WINDOW        4               /* Fenster in eine Wand setzen */
-#define T_SYMBOL        5               /* Zeichen oder Bauteil einsetzen */
-#define T_DIM           6               /* Mass ziehen */
-#define T_AREA          7               /* Raum anklicken: Raumname */
-#define T_ROUTE         8               /* Fluchtweg ziehen */
-#define T_FLOOR         9               /* Raum als Fluchtflaeche anlegen */
-#define T_YOU           10              /* Standort des Betrachters */
+#define TOOL_NONE          0               /* keins: GeoDraw-Werkzeug aktiv */
+#define TOOL_WALL          1               /* Wand ziehen */
+#define TOOL_ROOM          2               /* rechteckigen Raum aufziehen */
+#define TOOL_DOOR          3               /* Tuer in eine Wand setzen */
+#define TOOL_WINDOW        4               /* Fenster in eine Wand setzen */
+#define TOOL_SYMBOL        5               /* Zeichen oder Bauteil einsetzen */
+#define TOOL_DIMENSION           6               /* Mass ziehen */
+#define TOOL_AREA          7               /* Raum anklicken: Raumname */
+#define TOOL_ROUTE         8               /* Fluchtweg ziehen */
+#define TOOL_FLOOR         9               /* Raum als Fluchtflaeche anlegen */
+#define TOOL_YOU_HERE           10              /* Standort des Betrachters */
 
 /* ---- Werkzeuggruppen, siehe gbar.goh ---- */
-#define BK_BUILD        0
-#define BK_ROUTE        1
-#define BK_TEXT         2
-#define BK_DIALOG       3
-#define BK_SETWALL      4
-#define BK_SETPLAN      5
+#define TOOLBAR_BUILD        0
+#define TOOLBAR_ROUTE        1
+#define TOOLBAR_TEXT         2
+#define TOOLBAR_DIALOG       3
+#define TOOLBAR_SET_WALL      4
+#define TOOLBAR_SET_PLAN      5
 
 /* ---- Tuerarten ---- */
-#define DK_SINGLE       0               /* Drehtuer */
-#define DK_DOUBLE       1               /* zweifluegelige Tuer */
-#define DK_SLIDE        2               /* Schiebetuer */
-#define DK_OPEN         3               /* Durchgang ohne Tuer */
+#define DOOR_SINGLE       0               /* Drehtuer */
+#define DOOR_DOUBLE       1               /* zweifluegelige Tuer */
+#define DOOR_SLIDING        2               /* Schiebetuer */
+#define DOOR_OPENING         3               /* Durchgang ohne Tuer */
 
-/* ---- Schalter im Menue Plan (opts) ---- */
-#define OP_ORTHO        0x0001          /* Waende nur waagrecht/senkrecht */
-#define OP_SNAP         0x0002          /* an Wandenden und Waenden fangen */
-#define OP_TOWALL       0x0004          /* Einrichtung an die Wand ruecken */
-#define OP_ROOMLABEL    0x0008          /* neuer Raum bekommt Beschriftung */
-#define OP_COLOR        0x0010          /* Einrichtung farbig */
-#define OP_ROOMAREA     0x0020          /* Flaeche zum Raumnamen */
-#define OP_DEFAULT      (OP_ORTHO | OP_SNAP | OP_TOWALL)
+/* ---- Schalter im Menue Plan (planOptions) ---- */
+#define OPTION_ORTHOGONAL        0x0001          /* Waende nur waagrecht/senkrecht */
+#define OPTION_SNAP_TO_WALLS         0x0002          /* an Wandenden und Waenden fangen */
+#define OPTION_SNAP_TO_WALL       0x0004          /* Einrichtung an die Wand ruecken */
+#define OPTION_ROOM_LABEL    0x0008          /* neuer Raum bekommt Beschriftung */
+#define OPTION_COLORED        0x0010          /* Einrichtung farbig */
+#define OPTION_ROOM_AREA     0x0020          /* Flaeche zum Raumnamen */
+#define OPTION_DEFAULT      (OPTION_ORTHOGONAL | OPTION_SNAP_TO_WALLS | OPTION_SNAP_TO_WALL)
 
 /* ---- Bestandteile des Planrahmens (Dialog "Plan einrichten") ---- */
-#define FO_FIRE         0x0001          /* Verhalten im Brandfall */
-#define FO_ACC          0x0002          /* Verhalten bei Unfaellen */
-#define FO_LEGEND       0x0004          /* Legende */
-#define FO_OVER         0x0008          /* Feld fuer den Uebersichtsplan */
-#define FO_ANY          0x8000          /* Plan ist eingerichtet */
-#define FO_DEFAULT      (FO_FIRE | FO_ACC | FO_LEGEND | FO_OVER)
+#define FRAME_OPTION_FIRE         0x0001          /* Verhalten im Brandfall */
+#define FRAME_OPTION_ACCIDENT          0x0002          /* Verhalten bei Unfaellen */
+#define FRAME_OPTION_LEGEND       0x0004          /* Legende */
+#define FRAME_OPTION_OVERVIEW         0x0008          /* Feld fuer den Uebersichtsplan */
+#define FRAME_OPTION_ANY          0x8000          /* Plan ist eingerichtet */
+#define FRAME_OPTION_DEFAULT      (FRAME_OPTION_FIRE | FRAME_OPTION_ACCIDENT | FRAME_OPTION_LEGEND | FRAME_OPTION_OVERVIEW)
 
 /* ---- Teile des Rahmens (Nummer zur Marke MARK_FRAME) ---- */
-#define FR_LINE         0               /* Linien, Fuellungen, Regeltexte */
-#define FR_TITLE        1               /* Ueberschrift */
-#define FR_FIRE         2               /* Titel "Verhalten im Brandfall" */
-#define FR_ACC          3               /* Titel "Verhalten bei Unfaellen" */
-#define FR_OVER         4               /* Feld Uebersichtsplan */
-#define FR_DATA         10              /* Planangaben 10, 11, ... */
-#define FR_NDATA        6               /* Objekt, Geschoss, Plan-Nr.,
+#define FRAME_PART_LINE         0               /* Linien, Fuellungen, Regeltexte */
+#define FRAME_PART_TITLE        1               /* Ueberschrift */
+#define FRAME_PART_FIRE         2               /* Titel "Verhalten im Brandfall" */
+#define FRAME_PART_ACCIDENT          3               /* Titel "Verhalten bei Unfaellen" */
+#define FRAME_PART_OVERVIEW         4               /* Feld Uebersichtsplan */
+#define FRAME_PART_DATA         10              /* Planangaben 10, 11, ... */
+#define FRAME_PART_DATA_COUNT        6               /* Objekt, Geschoss, Plan-Nr.,
                                          * Ersteller, Datum, Massstab */
-#define FR_SCALE        5               /* davon der Massstab */
-#define FIELD_LEN       41              /* Laenge der Eingabefelder + 1 */
-#define TITLE_LEN       61
+#define FRAME_PART_SCALE        5               /* davon der Massstab */
+#define FIELD_LENGTH       41              /* Laenge der Eingabefelder + 1 */
+#define TITLE_LENGTH       61
 #define EMPTY_FIELD     "________"      /* leere Planangabe */
-#define CHECK_MAX       3500            /* Puffer fuer den Pruefbericht */
+#define CHECK_REPORT_MAX       3500            /* Puffer fuer den Pruefbericht */
 
 /* ---- Marken im Linienattribut (Ganzzahl der Gehrungsgrenze) ----
  * Der Nachkommateil sagt, was es genau ist (z.B. Nummer des Zeichens). 201 bis 205
@@ -182,11 +182,11 @@
 #define MARK_FRAME      209             /* Planrahmen, FR_... */
 #define MARK_LEGEND     210             /* Legende: Nummer des Zeichens */
 
-#define MAXWALL         220             /* so viele Waende werden gefangen */
-#define SNAP_PT         7               /* Fangweite in Punkten auf dem Blatt */
+#define WALL_MAX         220             /* so viele Waende werden gefangen */
+#define SNAP_DISTANCE_PT         7               /* Fangweite in Punkten auf dem Blatt */
 #define ATTR_CHUNK      0x10            /* Attributtabelle in ihrem VM-Block */
-#define PREV_W          150             /* Groesse der Vorschau */
-#define PREV_H          110
+#define PREVIEW_WIDTH          150             /* Groesse der Vorschau */
+#define PREVIEW_HEIGHT          110
 
 /***********************************************************************
  *              Typen
@@ -195,14 +195,14 @@
 /* ein Punkt oder Vektor auf dem Blatt, in Punkten (16.16) */
 typedef struct {
     WWFixedAsDWord x, y;
-} FPt;
+} FixedPoint;
 
 /* eine Wand, wie sie zum Fangen und Rechnen gebraucht wird */
 typedef struct {
-    FPt  a, b;                          /* Anfang und Ende der Mittellinie */
-    FPt  u;                             /* Richtung a -> b, Laenge 1 */
-    WWFixedAsDWord len;                 /* Laenge */
-    WWFixedAsDWord th;                  /* Dicke */
+    FixedPoint start, end;                          /* Anfang und Ende der Mittellinie */
+    FixedPoint direction;                             /* Richtung a -> b, Laenge 1 */
+    WWFixedAsDWord length;                 /* Laenge */
+    WWFixedAsDWord thickness;                  /* Dicke */
 } Wall;
 
 /* Linienattribute eines Zeichenobjekts, wie sie die GrObj-Bibliothek
@@ -223,7 +223,7 @@ typedef struct {
     byte           LA_arrowAngle;
     byte           LA_arrowLength;
     word           LA_reserved;
-} GLineAttr;
+} LineAttrData;
 
 /* Kopfblock (Map-Block) der Dokumentdatei */
 typedef struct {
@@ -295,9 +295,9 @@ typedef struct {
  * und Rahmen stehen als Objektvariablen im Blatt und damit in der
  * Dokumentdatei. */
 @class GBodyClass, GrObjBodyClass;
-    @instance word GBI_scale = DEF_SCALE;
+    @instance word GBI_scale = DEFAULT_SCALE;
     @instance word GBI_frame = 0;               /* FO_..., 0 = kein Rahmen */
-    @instance char GBI_phone[FIELD_LEN];        /* Notrufnummer der Regeln */
+    @instance char GBI_phone[FIELD_LENGTH];        /* Notrufnummer der Regeln */
 @endc;
 
 /* Werkzeugkopf: merkt, wenn der Benutzer ein GeoDraw-Werkzeug waehlt */
@@ -306,7 +306,7 @@ typedef struct {
 
 /* Vorschau im Fenster "Zeichen und Bauteile" */
 @class GPrevClass, VisContentClass;
-    @message void MSG_GV_SHOW(word sym = cx, word w = dx, word h = bp);
+    @message void MSG_GV_SHOW(word symbolId = cx, word widthCm = dx, word depthCm = bp);
     @instance word GVI_sym = 0;
     @instance word GVI_w = 0;                   /* Breite und Tiefe in cm */
     @instance word GVI_h = 0;
@@ -315,7 +315,7 @@ typedef struct {
 /* Steuerung einer Werkzeuggruppe der Leiste "Plan" (gbar.goh) */
 @class GBarClass, GenControlClass;
     @message void MSG_GBR_SHOW_TOOL(word tool = cx);
-    @instance word GBRI_kind = BK_BUILD;
+    @instance word GBRI_kind = TOOLBAR_BUILD;
 @endc;
 
 @classdecl GProcessClass, neverSaved;
@@ -329,38 +329,38 @@ typedef struct {
 /***********************************************************************
  *              Globale Variablen (Prozess-Thread)
  ***********************************************************************/
-static optr  gBody    = NullOptr;       /* Zeichenblatt des aktiven Dokuments */
-static optr  gDoc     = NullOptr;       /* sein Dokumentobjekt */
-static optr  undoLast = NullOptr;       /* letztes Objekt vor dem Schritt, siehe gobj.goh */
-static word  gScale   = DEF_SCALE;      /* sein Massstab (100 = 1:100) */
+static optr  activeBody    = NullOptr;       /* Zeichenblatt des aktiven Dokuments */
+static optr  activeDocument     = NullOptr;       /* sein Dokumentobjekt */
+static optr  undoLastObject = NullOptr;       /* letztes Objekt vor dem Schritt, siehe gobj.goh */
+static word  activeScale   = DEFAULT_SCALE;      /* sein Massstab (100 = 1:100) */
 
-static word  curTool  = T_NONE;         /* Werkzeug der Leiste "Plan" T_... */
-static Boolean toolBusy = FALSE;        /* wir stellen gerade selbst um */
+static word  currentTool  = TOOL_NONE;         /* Werkzeug der Leiste "Plan" T_... */
+static Boolean toolSwitching = FALSE;        /* wir stellen gerade selbst um */
 
-static word  wallMm   = 240;            /* Dicke neuer Waende */
-static word  doorKind = DK_SINGLE;
-static word  doorMm   = 885;            /* lichte Breite neuer Tueren */
-static word  winMm    = 1260;           /* Breite neuer Fenster */
-static word  roomName = 1;              /* Nummer in StrRooms */
-static word  snapMm   = 50;             /* Fangraster fuer Laengen */
-static word  gridMm   = 1000;           /* sichtbares Gitter, 0 = keins */
-static word  opts     = OP_DEFAULT;
+static word  wallThicknessMm   = 240;            /* Dicke neuer Waende */
+static word  doorKind = DOOR_SINGLE;
+static word  doorWidthMm   = 885;            /* lichte Breite neuer Tueren */
+static word  windowWidthMm    = 1260;           /* Breite neuer Fenster */
+static word  roomNameIndex = 1;              /* Nummer in StrRooms */
+static word  snapGridMm   = 50;             /* Fangraster fuer Laengen */
+static word  visibleGridMm   = 1000;           /* sichtbares Gitter, 0 = keins */
+static word  planOptions     = OPTION_DEFAULT;
 
-static word  routeMm  = 900;            /* Breite der Fluchtwege */
-static word  floorKind = 0;             /* Fluchtflaeche: 0 Flur, 1 Treppenraum */
-static word  signMm   = 10;             /* Groesse der Zeichen auf dem Papier */
-static word  symCat   = 0;              /* Katalog: Gruppe, Nummer ... */
-static word  symId    = 0;
-static word  symW     = 0;              /* ... Breite und Tiefe in cm (Zeichen: mm) */
-static word  symH     = 0;
-static word  symRot   = 0;              /* ... Drehung 0/90/180/270 */
+static word  routeWidthMm  = 900;            /* Breite der Fluchtwege */
+static word  floorAreaKind = 0;             /* Fluchtflaeche: 0 Flur, 1 Treppenraum */
+static word  signSizeMm   = 10;             /* Groesse der Zeichen auf dem Papier */
+static word  chosenCategory   = 0;              /* Katalog: Gruppe, Nummer ... */
+static word  chosenSymbolId    = 0;
+static word  chosenWidthCm     = 0;              /* ... Breite und Tiefe in cm (Zeichen: mm) */
+static word  chosenDepthCm     = 0;
+static word  chosenRotation   = 0;              /* ... Drehung 0/90/180/270 */
 
-static Wall  walls[MAXWALL];            /* Waende des Blatts (CollectWalls) */
-static word  nWalls   = 0;
+static Wall  walls[WALL_MAX];            /* Waende des Blatts (CollectPlanWalls) */
+static word  wallCount   = 0;
 
-static FPt   lastEnd  = { 0, 0 };       /* Ende der letzten Wand */
-static Boolean haveLast = FALSE;
-static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
+static FixedPoint   lastWallEnd  = { 0, 0 };       /* Ende der letzten Wand */
+static Boolean haveLastWallEnd = FALSE;
+static Boolean haveRouteEnd = FALSE;       /* routeEnd (gtool.goh) gilt */
 
 /***********************************************************************
  *              Programmobjekt
@@ -461,17 +461,21 @@ static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
 @object GenInteractionClass GDAboutDialog = {
     GI_visMoniker = "Info \237ber Rettungsplan";
     GI_comp = @GDAbout1, @GDAbout3, @GDAbout2, @GDAboutLogo, @GDAbout4, @GDAbout5,
-              @GDAboutOK;
+              @GDAbout6, @GDAboutOK;
     GII_visibility = GIV_DIALOG;
     GII_attrs = @default | GIA_MODAL | GIA_NOT_USER_INITIATABLE;
     HINT_CENTER_CHILDREN_HORIZONTALLY;
 }
 @object GenGlyphClass GDAbout1 = { GI_visMoniker = "Rettungsplan"; }
 @object GenGlyphClass GDAbout3 = { GI_visMoniker = "Flucht- und Rettungspl\212ne nach DIN ISO 23601"; }
-@object GenGlyphClass GDAbout2 = { GI_visMoniker = "Version 1.1"; }
+@object GenGlyphClass GDAbout2 = { GI_visMoniker = "Version 1.1.3"; }
 @object GenGlyphClass GDAboutLogo = { GI_visMoniker = list { @MAboutLogo }; }
 @object GenGlyphClass GDAbout4 = { GI_visMoniker = "2026 \251 by M\232llerjaner"; }
 @object GenGlyphClass GDAbout5 = { GI_visMoniker = "Johannes M\232ller, Syhra"; }
+/* KI-Hinweis (Johannes, 28.12.2026): Diese Zeile steht in
+ * allen seinen Info-Fenstern, damit sichtbar ist, dass das
+ * Programm mit Hilfe von KI erstellt wurde. */
+@object GenGlyphClass GDAbout6 = { GI_visMoniker = "Programmiert mit Hilfe von KI (Muse, ChatGPT und Claude)"; }
 @object GenTriggerClass GDAboutOK = {
     GI_visMoniker = @VMO_CANCEL, "OK";
     GI_attrs = @default | GA_SIGNAL_INTERACTION_COMPLETE;
@@ -521,7 +525,7 @@ static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
 }
 
 @object RulerContentClass GHorizContent = {
-    VI_bounds = { 0, 0, DEF_WIDTH, RULER_SIZE };
+    VI_bounds = { 0, 0, DEFAULT_SHEET_WIDTH, RULER_SIZE };
     VI_attrs = @default & ~VA_MANAGED;
     VI_optFlags = @default & ~(VOF_GEOMETRY_INVALID | VOF_GEO_UPDATE_PATH);
     VCI_geoAttrs = @default | VCGA_CUSTOM_MANAGE_CHILDREN;
@@ -529,7 +533,7 @@ static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
                  VCNA_WINDOW_COORDINATE_MOUSE_EVENTS;
 }
 @object RulerContentClass GVertContent = {
-    VI_bounds = { 0, 0, RULER_SIZE, DEF_HEIGHT };
+    VI_bounds = { 0, 0, RULER_SIZE, DEFAULT_SHEET_HEIGHT };
     VI_attrs = @default & ~VA_MANAGED;
     VI_optFlags = @default & ~(VOF_GEOMETRY_INVALID | VOF_GEO_UPDATE_PATH);
     VCI_geoAttrs = @default | VCGA_CUSTOM_MANAGE_CHILDREN;
@@ -579,12 +583,12 @@ static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
     HINT_FIXED_SIZE = { SST_PIXELS | RULER_SIZE, SST_PIXELS | RULER_SIZE, 0 };
 }
 @object RulerViewClass GHorizView = {
-    GVI_docBounds = { 0, 0, DEF_WIDTH, RULER_SIZE };
+    GVI_docBounds = { 0, 0, DEFAULT_SHEET_WIDTH, RULER_SIZE };
     GVI_vertLink = @GMainView;
     HINT_FIXED_SIZE = { 0, SST_PIXELS | RULER_SIZE, 0 };
 }
 @object RulerViewClass GVertView = {
-    GVI_docBounds = { 0, 0, RULER_SIZE, DEF_HEIGHT };
+    GVI_docBounds = { 0, 0, RULER_SIZE, DEFAULT_SHEET_HEIGHT };
     GVI_horizLink = @GMainView;
     RVI_attrs = @default & ~RVA_HORIZONTAL;
     HINT_FIXED_SIZE = { SST_PIXELS | RULER_SIZE, 0, 0 };
@@ -597,7 +601,7 @@ static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
     GVI_horizAttrs = @default | GVDA_SCROLLABLE | GVDA_NO_LARGER_THAN_CONTENT;
     GVI_vertAttrs = @default | GVDA_SCROLLABLE | GVDA_NO_LARGER_THAN_CONTENT;
     GVI_increment = { 40, 40 };
-    GVI_docBounds = { 0, 0, DEF_WIDTH, DEF_HEIGHT };
+    GVI_docBounds = { 0, 0, DEFAULT_SHEET_WIDTH, DEFAULT_SHEET_HEIGHT };
     GVI_horizLink = @GVertView;
     GVI_vertLink = @GHorizView;
     HINT_DEFAULT_TARGET;
@@ -610,7 +614,7 @@ static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
 @start BodyTempUI, notDetachable;
 
 @object GBodyClass GBodyTemplate = {
-    GBI_bounds = { 0, 0, DEF_WIDTH, DEF_HEIGHT };
+    GBI_bounds = { 0, 0, DEFAULT_SHEET_WIDTH, DEFAULT_SHEET_HEIGHT };
     GBI_goam = @GGoamTemplate;
     GBI_ruler = @GHorizRuler;
 }
@@ -621,7 +625,7 @@ static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
 
 /* waagrechtes Lineal: fuehrt Gitter, Hilfslinien und Einheit */
 @object VisRulerClass GHorizRuler = {
-    VI_bounds = { 0, 0, DEF_WIDTH, RULER_SIZE };
+    VI_bounds = { 0, 0, DEFAULT_SHEET_WIDTH, RULER_SIZE };
     VI_attrs = @default & ~VA_MANAGED;
     VI_optFlags = @default & ~(VOF_GEOMETRY_INVALID | VOF_GEO_UPDATE_PATH);
     VRI_rulerAttrs = VRA_HORIZONTAL | VRA_MASTER | VRA_SHOW_MOUSE |
@@ -632,7 +636,7 @@ static Boolean haveRoute = FALSE;       /* routeEnd (gtool.goh) gilt */
     VRI_slave = @GVertRuler;
 }
 @object VisRulerClass GVertRuler = {
-    VI_bounds = { 0, 0, RULER_SIZE, DEF_HEIGHT };
+    VI_bounds = { 0, 0, RULER_SIZE, DEFAULT_SHEET_HEIGHT };
     VI_attrs = @default & ~VA_MANAGED;
     VI_optFlags = @default & ~(VOF_GEOMETRY_INVALID | VOF_GEO_UPDATE_PATH);
     VRI_rulerAttrs = VRA_SHOW_MOUSE | VRA_SHOW_GUIDES;

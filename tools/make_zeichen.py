@@ -4,7 +4,7 @@ Polygonlisten fuer Rettungsplan umrechnen.
 
 Jedes Zeichen wird zu einem Chunk aus Bytes:
     Anzahl der Flaechen, dann je Flaeche
-    Farbe (C_...), Punktzahl (low, high), Punkte x, y  (0 ... 240)
+    Farbe (COLOR_...), Punktzahl (low, high), Punkte x, y  (0 ... 240)
 Flaechen mit Loechern sind ein einziger Linienzug, der ueber "Bruecken"
 zu den Loechern und zurueck laeuft; mit der Gerade-ungerade-Regel
 (RFR_ODD_EVEN) gefuellt ergibt das genau die richtige Flaeche.
@@ -21,8 +21,8 @@ from PIL import Image, ImageDraw
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 N = 240                                 # Kantenlaenge des Rasters
 # Name -> Nummer und Farbe, wie in gobj.goh
-COL = {'C_WHT': (255, 255, 255), 'C_BLK': (0, 0, 0), 'C_SGREEN': (0, 132, 80),
-       'C_SRED': (190, 25, 30), 'C_SBLUE': (0, 83, 155), 'C_SYEL': (249, 200, 0)}
+COL = {'COLOR_WHITE': (255, 255, 255), 'COLOR_BLACK_PLAN': (0, 0, 0), 'COLOR_SAFETY_GREEN': (0, 132, 80),
+       'COLOR_SAFETY_RED': (190, 25, 30), 'COLOR_SAFETY_BLUE': (0, 83, 155), 'COLOR_SAFETY_YELLOW': (249, 200, 0)}
 # Reihenfolge wie in gsym.goh
 ORDER = ('E001 E002 E003 E004 E007 E009 E010 E011 E012 E013 E016 E017 E024 E060 '
          'F001 F002 F003 F004 F005 F006 F016 P003 P011 P020 '
@@ -33,12 +33,12 @@ def color(c):
     """naechste Sicherheitsfarbe"""
     r, g, b = c.red, c.green, c.blue
     if max(r, g, b) - min(r, g, b) < 40:
-        return 'C_WHT' if r > 128 else 'C_BLK'
+        return 'COLOR_WHITE' if r > 128 else 'COLOR_BLACK_PLAN'
     if r > 180 and g > 120 and b < 120:
-        return 'C_SYEL'
+        return 'COLOR_SAFETY_YELLOW'
     if r > g and r > b:
-        return 'C_SRED'
-    return 'C_SGREEN' if g > b else 'C_SBLUE'
+        return 'COLOR_SAFETY_RED'
+    return 'COLOR_SAFETY_GREEN' if g > b else 'COLOR_SAFETY_BLUE'
 
 
 def contours(path):
@@ -122,12 +122,12 @@ def own(name):
     """eigene Zeichen: Richtungspfeile und Standort des Betrachters"""
     sq = Polygon([(0, 0), (N, 0), (N, N), (0, N)])
     if name == 'YOU':
-        return [('C_SBLUE', Point(N / 2, N / 2).buffer(N / 2, 12))], N, N
-    c = {'ARR': 'C_SGREEN', 'ARF': 'C_SRED'}[name]
+        return [('COLOR_SAFETY_BLUE', Point(N / 2, N / 2).buffer(N / 2, 12))], N, N
+    c = {'ARR': 'COLOR_SAFETY_GREEN', 'ARF': 'COLOR_SAFETY_RED'}[name]
     inner = Polygon([(6, 6), (N - 6, 6), (N - 6, N - 6), (6, N - 6)])
     arrow = Polygon([(206, 120), (126, 40), (82, 40), (144, 102), (34, 102),
                      (34, 138), (144, 138), (82, 200), (126, 200)])
-    return [('C_WHT', sq), (c, inner), ('C_WHT', arrow)], N, N
+    return [('COLOR_WHITE', sq), (c, inner), ('COLOR_WHITE', arrow)], N, N
 
 
 def string(p):

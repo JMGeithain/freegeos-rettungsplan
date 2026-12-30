@@ -1,5 +1,7 @@
 # Escape Plan for FreeGEOS
 
+> **Version 1.1.3** (30 December 2026): GitHub comments for the planner engine merged into 1.1.2 (comments only, no code); About box reads “Programmed with the help of AI (Muse, ChatGPT and Claude)”. Confirmed by Johannes (“super, everything works”) and uploaded.
+
 [Deutsch](README.md)
 
 Draw escape and evacuation plans according to ISO 23601 under FreeGEOS

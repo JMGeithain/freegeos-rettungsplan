@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Rettungsplan 1.1 fuer FreeGEOS
+ *  PROJEKT:   Rettungsplan 1.1.3 fuer FreeGEOS
  *  DATEI:     gdoc.goh  -  Dokument: anlegen, oeffnen, schliessen,
  *                          Lineale, Blattgroesse, Drucken
  *
@@ -20,35 +20,35 @@
 #pragma code_seg("DocCode")
 
 /***********************************************************************
- *              GetMap / SetMap
+ *              ReadMapBlock / WriteMapBlock
  ***********************************************************************
  * ZWECK:       Kopfblock der Dokumentdatei lesen bzw. schreiben.
  * PARAMETER:   file  Dokumentdatei
- *              m     Kopie des Kopfblocks
+ *              mapBlock     Kopie des Kopfblocks
  ***********************************************************************/
 static void _near
-GetMap(VMFileHandle file, GMapBlock *m)
+ReadMapBlock(VMFileHandle file, GMapBlock *mapBlock)
 {
-    MemHandle mh;
-    GMapBlock *p = VMLock(file, VMGetMapBlock(file), &mh);
+    MemHandle memoryHandle;
+    GMapBlock *p = VMLock(file, VMGetMapBlock(file), &memoryHandle);
 
-    *m = *p;
-    VMUnlock(mh);
+    *mapBlock = *p;
+    VMUnlock(memoryHandle);
 }
 
 static void _near
-SetMap(VMFileHandle file, GMapBlock *m)
+WriteMapBlock(VMFileHandle file, GMapBlock *mapBlock)
 {
-    MemHandle mh;
-    GMapBlock *p = VMLock(file, VMGetMapBlock(file), &mh);
+    MemHandle memoryHandle;
+    GMapBlock *p = VMLock(file, VMGetMapBlock(file), &memoryHandle);
 
-    *p = *m;
-    VMDirty(mh);
-    VMUnlock(mh);
+    *p = *mapBlock;
+    VMDirty(memoryHandle);
+    VMUnlock(memoryHandle);
 }
 
 /***********************************************************************
- *              DocObj
+ *              DocumentObject
  ***********************************************************************
  * ZWECK:       Adresse eines Objekts aus dem Block BodyTempUI in der
  *              Dokumentdatei (Zeichenblatt, Attributverwalter, Lineal).
@@ -56,59 +56,59 @@ SetMap(VMFileHandle file, GMapBlock *m)
  *              templ  dasselbe Objekt in der Vorlage, z.B. @GBodyTemplate
  ***********************************************************************/
 static optr _near
-DocObj(VMFileHandle file, optr templ)
+DocumentObject(VMFileHandle file, optr templ)
 {
-    GMapBlock m;
+    GMapBlock mapBlock;
 
-    GetMap(file, &m);
-    return ConstructOptr(VMVMBlockToMemBlock(file, m.GMB_body),
+    ReadMapBlock(file, &mapBlock);
+    return ConstructOptr(VMVMBlockToMemBlock(file, mapBlock.GMB_body),
                          OptrToChunk(templ));
 }
 
 /***********************************************************************
- *              SetBounds
+ *              ApplySheetBounds
  ***********************************************************************
  * ZWECK:       Blattgroesse aus dem Kopfblock an das Zeichenblatt und an
  *              die Ansicht melden.
  * PARAMETER:   file     Dokumentdatei
- *              display  Block des Fensters, NullHandle = nur das Blatt
- *              body     TRUE: auch das Zeichenblatt aendern
+ *              displayHandle  Block des Fensters, NullHandle = nur das Blatt
+ *              isBody     TRUE: auch das Zeichenblatt aendern
  ***********************************************************************/
 static void _near
-SetBounds(VMFileHandle file, MemHandle display, Boolean body)
+ApplySheetBounds(VMFileHandle file, MemHandle displayHandle, Boolean isBody)
 {
-    GMapBlock m;
+    GMapBlock mapBlock;
     RectDWord r;
-    optr o;
+    optr object;
 
-    GetMap(file, &m);
+    ReadMapBlock(file, &mapBlock);
     r.RD_left = r.RD_top = 0;
-    r.RD_right = m.GMB_width;
-    r.RD_bottom = m.GMB_height;
-    if (body) {
-        o = DocObj(file, @GBodyTemplate);
-        @call o::MSG_GB_SET_BOUNDS(&r);
+    r.RD_right = mapBlock.GMB_width;
+    r.RD_bottom = mapBlock.GMB_height;
+    if (isBody) {
+        object = DocumentObject(file, @GBodyTemplate);
+        @call object::MSG_GB_SET_BOUNDS(&r);
     }
-    if (display) {
-        o = ConstructOptr(display, OptrToChunk(@GMainView));
-        @call o::MSG_GEN_VIEW_SET_DOC_BOUNDS(r.RD_bottom, r.RD_right,
+    if (displayHandle) {
+        object = ConstructOptr(displayHandle, OptrToChunk(@GMainView));
+        @call object::MSG_GEN_VIEW_SET_DOC_BOUNDS(r.RD_bottom, r.RD_right,
                                              r.RD_top, r.RD_left);
     }
 }
 
 /* Blattgroesse dieses Dokuments im Dialog "Blattgroesse" anzeigen */
 static void _near
-UpdatePageControl(VMFileHandle file)
+UpdatePageSizeControl(VMFileHandle file)
 {
-    GMapBlock m;
-    PageSizeReport psr;
+    GMapBlock mapBlock;
+    PageSizeReport pageSizeReport;
 
-    GetMap(file, &m);
-    psr.PSR_width = m.GMB_width;
-    psr.PSR_height = m.GMB_height;
-    psr.PSR_layout = m.GMB_layout;
-    psr.PSR_margins = m.GMB_margins;
-    @call GDPageSizeControl::MSG_PZC_SET_PAGE_SIZE(&psr);
+    ReadMapBlock(file, &mapBlock);
+    pageSizeReport.PSR_width = mapBlock.GMB_width;
+    pageSizeReport.PSR_height = mapBlock.GMB_height;
+    pageSizeReport.PSR_layout = mapBlock.GMB_layout;
+    pageSizeReport.PSR_margins = mapBlock.GMB_margins;
+    @call GDPageSizeControl::MSG_PZC_SET_PAGE_SIZE(&pageSizeReport);
 }
 
 /***********************************************************************
@@ -122,8 +122,8 @@ UpdatePageControl(VMFileHandle file)
 @method GDocumentClass, MSG_GEN_DOCUMENT_INITIALIZE_DOCUMENT_FILE
 {
     VMFileHandle  file;
-    MemHandle     dup;
-    GMapBlock     m;
+    MemHandle     duplicateHandle;
+    GMapBlock     mapBlock;
 
     if (@callsuper()) return TRUE;
     pself = ObjDerefGen(oself);
@@ -132,23 +132,23 @@ UpdatePageControl(VMFileHandle file)
     /* Block mit Zeichenblatt und Linealen in die Datei haengen. Der
      * Handle muss gleich bleiben, solange die Datei offen ist, sonst
      * gingen Nachrichten an die Objekte ins Leere. */
-    dup = ObjDuplicateResource(OptrToHandle(@GBodyTemplate), 0, 0);
-    m.GMB_body = VMAttach(file, 0, dup);
-    VMPreserveBlocksHandle(file, m.GMB_body);
+    duplicateHandle = ObjDuplicateResource(OptrToHandle(@GBodyTemplate), 0, 0);
+    mapBlock.GMB_body = VMAttach(file, 0, duplicateHandle);
+    VMPreserveBlocksHandle(file, mapBlock.GMB_body);
 
-    m.GMB_width = DEF_WIDTH;
-    m.GMB_height = DEF_HEIGHT;
-    m.GMB_layout.PL_paper = (PO_LANDSCAPE * PLP_ORIENTATION) | PT_PAPER;
-    m.GMB_margins.PCMP_left = m.GMB_margins.PCMP_top =
-        m.GMB_margins.PCMP_right = m.GMB_margins.PCMP_bottom = DEF_MARGIN;
+    mapBlock.GMB_width = DEFAULT_SHEET_WIDTH;
+    mapBlock.GMB_height = DEFAULT_SHEET_HEIGHT;
+    mapBlock.GMB_layout.PL_paper = (PO_LANDSCAPE * PLP_ORIENTATION) | PT_PAPER;
+    mapBlock.GMB_margins.PCMP_left = mapBlock.GMB_margins.PCMP_top =
+        mapBlock.GMB_margins.PCMP_right = mapBlock.GMB_margins.PCMP_bottom = DEFAULT_SHEET_MARGIN;
     VMSetMapBlock(file, VMAlloc(file, sizeof(GMapBlock), 0));
-    SetMap(file, &m);
+    WriteMapBlock(file, &mapBlock);
 
-    SetBounds(file, NullHandle, TRUE);
-    @call ConstructOptr(dup, OptrToChunk(@GGoamTemplate))::MSG_GOAM_CREATE_ALL_ARRAYS();
+    ApplySheetBounds(file, NullHandle, TRUE);
+    @call ConstructOptr(duplicateHandle, OptrToChunk(@GGoamTemplate))::MSG_GOAM_CREATE_ALL_ARRAYS();
     /* neue Rechtecke, Ellipsen usw. weiss statt schwarz gefuellt */
-    @call ConstructOptr(dup, OptrToChunk(@GGoamTemplate))::MSG_GO_SET_AREA_COLOR(255, 255, 255);
-    UpdatePageControl(file);
+    @call ConstructOptr(duplicateHandle, OptrToChunk(@GGoamTemplate))::MSG_GO_SET_AREA_COLOR(255, 255, 255);
+    UpdatePageSizeControl(file);
     return FALSE;
 }
 
@@ -162,8 +162,8 @@ UpdatePageControl(VMFileHandle file)
 {
     VisContentInstance *vself;
     VMFileHandle file;
-    MemHandle    display, doc;
-    optr         body, o;
+    MemHandle    displayHandle, documentHandle;
+    optr         bodyObject, object;
 
     /* 32-Bit-Koordinaten; das Dokument ordnet seine Kinder selbst */
     ObjInitializePart(oself, word_offsetof(VisBase, Vis_offset));
@@ -177,25 +177,25 @@ UpdatePageControl(VMFileHandle file)
     @callsuper();
     pself = ObjDerefGen(oself);
     file = pself->GDI_fileHandle;
-    display = pself->GDI_display;
-    doc = OptrToHandle(oself);
-    SetBounds(file, display, FALSE);
+    displayHandle = pself->GDI_display;
+    documentHandle = OptrToHandle(oself);
+    ApplySheetBounds(file, displayHandle, FALSE);
 
     /* Lineal-Inhalte an die Lineal-Ansichten, Lineale an die Inhalte */
-    o = ConstructOptr(display, OptrToChunk(@GHorizView));
-    @send o::MSG_GEN_VIEW_SET_CONTENT(ConstructOptr(doc, OptrToChunk(@GHorizContent)));
-    o = ConstructOptr(display, OptrToChunk(@GVertView));
-    @send o::MSG_GEN_VIEW_SET_CONTENT(ConstructOptr(doc, OptrToChunk(@GVertContent)));
-    o = ConstructOptr(doc, OptrToChunk(@GVertContent));
-    @call o::MSG_VIS_ADD_CHILD(DocObj(file, @GVertRuler), CCO_FIRST);
-    o = ConstructOptr(doc, OptrToChunk(@GHorizContent));
-    @call o::MSG_VIS_ADD_CHILD(DocObj(file, @GHorizRuler), CCO_FIRST);
+    object = ConstructOptr(displayHandle, OptrToChunk(@GHorizView));
+    @send object::MSG_GEN_VIEW_SET_CONTENT(ConstructOptr(documentHandle, OptrToChunk(@GHorizContent)));
+    object = ConstructOptr(displayHandle, OptrToChunk(@GVertView));
+    @send object::MSG_GEN_VIEW_SET_CONTENT(ConstructOptr(documentHandle, OptrToChunk(@GVertContent)));
+    object = ConstructOptr(documentHandle, OptrToChunk(@GVertContent));
+    @call object::MSG_VIS_ADD_CHILD(DocumentObject(file, @GVertRuler), CCO_FIRST);
+    object = ConstructOptr(documentHandle, OptrToChunk(@GHorizContent));
+    @call object::MSG_VIS_ADD_CHILD(DocumentObject(file, @GHorizRuler), CCO_FIRST);
 
     /* Zeichenblatt als erstes Kind; nicht als geaendert vermerken, sonst
      * gaelte das Dokument schon beim Oeffnen als veraendert */
-    body = DocObj(file, @GBodyTemplate);
-    @call oself::MSG_VIS_ADD_NON_DISCARDABLE_VM_CHILD(body, CCO_FIRST);
-    @call body::MSG_GB_ATTACH_UI(@GDHead);
+    bodyObject = DocumentObject(file, @GBodyTemplate);
+    @call oself::MSG_VIS_ADD_NON_DISCARDABLE_VM_CHILD(bodyObject, CCO_FIRST);
+    @call bodyObject::MSG_GB_ATTACH_UI(@GDHead);
 }
 
 /***********************************************************************
@@ -207,25 +207,25 @@ UpdatePageControl(VMFileHandle file)
 @method GDocumentClass, MSG_GEN_DOCUMENT_DETACH_UI_FROM_DOCUMENT
 {
     VMFileHandle file = pself->GDI_fileHandle;
-    MemHandle    display = pself->GDI_display;
-    optr         body, o;
+    MemHandle    displayHandle = pself->GDI_display;
+    optr         bodyObject, object;
 
-    body = DocObj(file, @GBodyTemplate);
-    if (gBody == body) {
-        gBody = gDoc = NullOptr;
-        haveLast = FALSE;
+    bodyObject = DocumentObject(file, @GBodyTemplate);
+    if (activeBody == bodyObject) {
+        activeBody = activeDocument = NullOptr;
+        haveLastWallEnd = FALSE;
     }
-    @call body::MSG_GB_DETACH_UI();
-    @call body::MSG_VIS_REMOVE_NON_DISCARDABLE(VUM_MANUAL);
+    @call bodyObject::MSG_GB_DETACH_UI();
+    @call bodyObject::MSG_VIS_REMOVE_NON_DISCARDABLE(VUM_MANUAL);
 
-    o = ConstructOptr(display, OptrToChunk(@GHorizView));
-    @send o::MSG_GEN_VIEW_SET_CONTENT(NullOptr);
-    o = ConstructOptr(display, OptrToChunk(@GVertView));
-    @send o::MSG_GEN_VIEW_SET_CONTENT(NullOptr);
-    o = DocObj(file, @GVertRuler);
-    @call o::MSG_VIS_REMOVE(VUM_MANUAL);
-    o = DocObj(file, @GHorizRuler);
-    @call o::MSG_VIS_REMOVE(VUM_MANUAL);
+    object = ConstructOptr(displayHandle, OptrToChunk(@GHorizView));
+    @send object::MSG_GEN_VIEW_SET_CONTENT(NullOptr);
+    object = ConstructOptr(displayHandle, OptrToChunk(@GVertView));
+    @send object::MSG_GEN_VIEW_SET_CONTENT(NullOptr);
+    object = DocumentObject(file, @GVertRuler);
+    @call object::MSG_VIS_REMOVE(VUM_MANUAL);
+    object = DocumentObject(file, @GHorizRuler);
+    @call object::MSG_VIS_REMOVE(VUM_MANUAL);
 
     @callsuper();
 }
@@ -240,14 +240,14 @@ UpdatePageControl(VMFileHandle file)
 {
     GenDocumentInstance *gself;
     VMFileHandle file;
-    GMapBlock    m;
+    GMapBlock    mapBlock;
     RectDWord    r;
     optr         ruler;
 
     if (!(drawFlags & DF_PRINT)) {
         gself = ObjDerefGen(oself);
         file = gself->GDI_fileHandle;
-        ruler = DocObj(file, @GHorizRuler);
+        ruler = DocumentObject(file, @GHorizRuler);
         GrSetLineWidth(gstate, 0);
         GrSetLineColor(gstate, CF_INDEX, C_BLACK, 0, 0);
         GrSetLineMaskSys(gstate, SDM_50 | SDM_INVERSE);
@@ -255,11 +255,11 @@ UpdatePageControl(VMFileHandle file)
         GrSetLineColor(gstate, CF_INDEX, C_LIGHT_RED, 0, 0);
         @call ruler::MSG_VIS_RULER_DRAW_GUIDES(gstate);
 
-        GetMap(file, &m);
-        r.RD_left = m.GMB_margins.PCMP_left;
-        r.RD_top = m.GMB_margins.PCMP_top;
-        r.RD_right = m.GMB_width - m.GMB_margins.PCMP_right;
-        r.RD_bottom = m.GMB_height - m.GMB_margins.PCMP_bottom;
+        ReadMapBlock(file, &mapBlock);
+        r.RD_left = mapBlock.GMB_margins.PCMP_left;
+        r.RD_top = mapBlock.GMB_margins.PCMP_top;
+        r.RD_right = mapBlock.GMB_width - mapBlock.GMB_margins.PCMP_right;
+        r.RD_bottom = mapBlock.GMB_height - mapBlock.GMB_margins.PCMP_bottom;
         GrSetLineColor(gstate, CF_INDEX, C_BLACK, 0, 0);
         GrObjDraw32BitRect(&r, gstate);
         GrSetLineMaskSys(gstate, SDM_100);
@@ -276,26 +276,26 @@ UpdatePageControl(VMFileHandle file)
 @method GDocumentClass, MSG_META_GAINED_TARGET_EXCL
 {
     VMFileHandle file;
-    optr o;
+    optr object;
 
     @callsuper();
     pself = ObjDerefGen(oself);
     file = pself->GDI_fileHandle;
-    o = DocObj(file, @GHorizRuler);
-    @call o::MSG_VIS_RULER_GAINED_SELECTION(oself);
-    UpdatePageControl(file);
+    object = DocumentObject(file, @GHorizRuler);
+    @call object::MSG_VIS_RULER_GAINED_SELECTION(oself);
+    UpdatePageSizeControl(file);
 
-    gBody = DocObj(file, @GBodyTemplate);
-    gDoc = oself;
-    haveLast = FALSE;
+    activeBody = DocumentObject(file, @GBodyTemplate);
+    activeDocument = oself;
+    haveLastWallEnd = FALSE;
     @send process::MSG_GP_SYNC_UI();
 }
 
 @method GDocumentClass, MSG_META_LOST_TARGET_EXCL
 {
-    optr o = DocObj(pself->GDI_fileHandle, @GHorizRuler);
+    optr object = DocumentObject(pself->GDI_fileHandle, @GHorizRuler);
 
-    @call o::MSG_VIS_RULER_LOST_SELECTION();
+    @call object::MSG_VIS_RULER_LOST_SELECTION();
     @callsuper();
 }
 
@@ -308,14 +308,14 @@ UpdatePageControl(VMFileHandle file)
  ***********************************************************************/
 @method GDocumentClass, MSG_META_SEND_CLASSED_EVENT
 {
-    optr class, o;
+    optr class, object;
 
     ObjGetMessageInfo(event, &class);
     if (class == (optr)&GrObjHeadClass) {
         @send GDHead::MSG_META_SEND_CLASSED_EVENT(event, whereTo);
     } else if (class == (optr)&VisRulerClass) {
-        o = DocObj(pself->GDI_fileHandle, @GHorizRuler);
-        @send o::MSG_META_SEND_CLASSED_EVENT(event, whereTo);
+        object = DocumentObject(pself->GDI_fileHandle, @GHorizRuler);
+        @send object::MSG_META_SEND_CLASSED_EVENT(event, whereTo);
     } else {
         @callsuper();
     }
@@ -330,17 +330,17 @@ UpdatePageControl(VMFileHandle file)
 @method GDocumentClass, MSG_PRINT_REPORT_PAGE_SIZE
 {
     VMFileHandle file = pself->GDI_fileHandle;
-    MemHandle    display = pself->GDI_display;
-    GMapBlock    m;
+    MemHandle    displayHandle = pself->GDI_display;
+    GMapBlock    mapBlock;
 
     @call oself::MSG_VIS_INVALIDATE();          /* falls das Blatt kleiner wird */
-    GetMap(file, &m);
-    m.GMB_width = psr->PSR_width;
-    m.GMB_height = psr->PSR_height;
-    m.GMB_layout = psr->PSR_layout;
-    m.GMB_margins = psr->PSR_margins;
-    SetMap(file, &m);
-    SetBounds(file, display, TRUE);
+    ReadMapBlock(file, &mapBlock);
+    mapBlock.GMB_width = psr->PSR_width;
+    mapBlock.GMB_height = psr->PSR_height;
+    mapBlock.GMB_layout = psr->PSR_layout;
+    mapBlock.GMB_margins = psr->PSR_margins;
+    WriteMapBlock(file, &mapBlock);
+    ApplySheetBounds(file, displayHandle, TRUE);
     @call oself::MSG_VIS_INVALIDATE();          /* falls es groesser wird */
 }
 
@@ -351,15 +351,15 @@ UpdatePageControl(VMFileHandle file)
  ***********************************************************************/
 @method GDocumentClass, MSG_PRINT_START_PRINTING
 {
-    GMapBlock m;
-    PageSizeReport psr;
+    GMapBlock mapBlock;
+    PageSizeReport pageSizeReport;
 
-    GetMap(pself->GDI_fileHandle, &m);
-    psr.PSR_width = m.GMB_width;
-    psr.PSR_height = m.GMB_height;
-    psr.PSR_layout = m.GMB_layout;
-    psr.PSR_margins = m.GMB_margins;
-    @call printCtrlOD::MSG_PRINT_CONTROL_SET_DOC_SIZE_INFO(&psr);
+    ReadMapBlock(pself->GDI_fileHandle, &mapBlock);
+    pageSizeReport.PSR_width = mapBlock.GMB_width;
+    pageSizeReport.PSR_height = mapBlock.GMB_height;
+    pageSizeReport.PSR_layout = mapBlock.GMB_layout;
+    pageSizeReport.PSR_margins = mapBlock.GMB_margins;
+    @call printCtrlOD::MSG_PRINT_CONTROL_SET_DOC_SIZE_INFO(&pageSizeReport);
     @call oself::MSG_VIS_DRAW(DF_PRINT, gstate);
     GrNewPage(gstate, PEC_FORM_FEED);
     @send printCtrlOD::MSG_PRINT_CONTROL_PRINTING_COMPLETED();
@@ -387,49 +387,49 @@ UpdatePageControl(VMFileHandle file)
 
 /* eine Ansicht im Fenster ein- oder ausblenden */
 static void _near
-ShowView(optr view, Boolean on)
+ShowView(optr viewObject, Boolean isOn)
 {
-    if (on) @call view::MSG_GEN_SET_USABLE(VUM_NOW);
-    else    @call view::MSG_GEN_SET_NOT_USABLE(VUM_NOW);
+    if (isOn) @call viewObject::MSG_GEN_SET_USABLE(VUM_NOW);
+    else    @call viewObject::MSG_GEN_SET_NOT_USABLE(VUM_NOW);
 }
 
 @method GDisplayClass, MSG_GD_UPDATE_RULERS
 {
-    MemHandle mh = OptrToHandle(oself);
-    Boolean v = (attrs & RSCA_SHOW_VERTICAL) != 0;
-    Boolean h = (attrs & RSCA_SHOW_HORIZONTAL) != 0;
+    MemHandle memoryHandle = OptrToHandle(oself);
+    Boolean isVisible = (attrs & RSCA_SHOW_VERTICAL) != 0;
+    Boolean isHorizontal = (attrs & RSCA_SHOW_HORIZONTAL) != 0;
 
-    ShowView(ConstructOptr(mh, OptrToChunk(@GVertView)), v);
-    ShowView(ConstructOptr(mh, OptrToChunk(@GHorizView)), h);
-    ShowView(ConstructOptr(mh, OptrToChunk(@GCornerView)), v && h);
+    ShowView(ConstructOptr(memoryHandle, OptrToChunk(@GVertView)), isVisible);
+    ShowView(ConstructOptr(memoryHandle, OptrToChunk(@GHorizView)), isHorizontal);
+    ShowView(ConstructOptr(memoryHandle, OptrToChunk(@GCornerView)), isVisible && isHorizontal);
 }
 
 /***********************************************************************
- *              SetPaper
+ *              SetSheetPaper
  ***********************************************************************
  * ZWECK:       Blattformat des aktiven Plans umstellen (Dialog "Plan
  *              einrichten").
- * PARAMETER:   w, h  Breite und Hoehe in Punkten
+ * PARAMETER:   width, height  Breite und Hoehe in Punkten
  ***********************************************************************/
 static void
-SetPaper(word w, word h)
+SetSheetPaper(word width, word height)
 {
-    PageSizeReport psr;
+    PageSizeReport pageSizeReport;
     GenDocumentInstance *di;
     VMFileHandle file;
 
-    psr.PSR_width = w;
-    psr.PSR_height = h;
-    psr.PSR_layout.PL_paper =
-        (((w > h) ? PO_LANDSCAPE : PO_PORTRAIT) * PLP_ORIENTATION) | PT_PAPER;
-    psr.PSR_margins.PCMP_left = psr.PSR_margins.PCMP_top =
-        psr.PSR_margins.PCMP_right = psr.PSR_margins.PCMP_bottom = DEF_MARGIN;
-    @call gDoc::MSG_PRINT_REPORT_PAGE_SIZE(&psr);
-    ObjLockObjBlock(OptrToHandle(gDoc));
-    di = ObjDerefGen(gDoc);
+    pageSizeReport.PSR_width = width;
+    pageSizeReport.PSR_height = height;
+    pageSizeReport.PSR_layout.PL_paper =
+        (((width > height) ? PO_LANDSCAPE : PO_PORTRAIT) * PLP_ORIENTATION) | PT_PAPER;
+    pageSizeReport.PSR_margins.PCMP_left = pageSizeReport.PSR_margins.PCMP_top =
+        pageSizeReport.PSR_margins.PCMP_right = pageSizeReport.PSR_margins.PCMP_bottom = DEFAULT_SHEET_MARGIN;
+    @call activeDocument::MSG_PRINT_REPORT_PAGE_SIZE(&pageSizeReport);
+    ObjLockObjBlock(OptrToHandle(activeDocument));
+    di = ObjDerefGen(activeDocument);
     file = di->GDI_fileHandle;
-    MemUnlock(OptrToHandle(gDoc));
-    UpdatePageControl(file);
+    MemUnlock(OptrToHandle(activeDocument));
+    UpdatePageSizeControl(file);
 }
 
 #pragma code_seg()

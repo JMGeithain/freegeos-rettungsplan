@@ -29,8 +29,8 @@ de: Flucht- und Rettungspl\212ne nach DIN ISO 23601
 en: Escape plans according to ISO 23601
 
 [GDAbout2]
-de: Version 1.1
-en: Version 1.1
+de: Version 1.1.3
+en: Version 1.1.3
 
 [GDAbout4]
 de: 2026 \251 by M\232llerjaner
@@ -39,6 +39,10 @@ en: 2026 \251 by M\232llerjaner
 [GDAbout5]
 de: Johannes M\232ller, Syhra
 en: Johannes M\232ller, Syhra
+
+[GDAbout6]
+de: Programmiert mit Hilfe von KI (Muse, ChatGPT und Claude)
+en: Programmed with the help of AI (Muse, ChatGPT and Claude)
 
 [GDDocGroup.GDGI_untitledName]
 de: Neuer Plan

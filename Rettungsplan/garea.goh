@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Rettungsplan 1.1 fuer FreeGEOS
+ *  PROJEKT:   Rettungsplan 1.1.3 fuer FreeGEOS
  *  DATEI:     garea.goh  -  Raeume: Flaeche, Name, gruene Flucht-
  *                           flaeche; ganzen Plan umrechnen, drehen,
  *                           verschieben
@@ -13,97 +13,97 @@
 #pragma code_seg("AreaCode")
 
 /* ---- Netz fuer die Flaechenberechnung ---- */
-#define MAXCUT      170         /* Schnittlinien je Richtung */
-#define FINE_CUTS   90          /* zusaetzliche Linien bei schraegen Waenden */
-#define CE_FREE     0
-#define CE_WALL     1
-#define CE_ROOM     2
-#define CE_DONE     3           /* schon gruen angelegt */
+#define CUT_LINE_MAX      170         /* Schnittlinien je Richtung */
+#define FINE_CUT_COUNT   90          /* zusaetzliche Linien bei schraegen Waenden */
+#define CELL_FREE     0
+#define CELL_WALL     1
+#define CELL_ROOM     2
+#define CELL_DONE     3           /* schon gruen angelegt */
 
-#define RA_OK       0           /* Ergebnis von RoomArea */
-#define RA_WALL     1           /* Klick auf eine Wand */
-#define RA_OPEN     2           /* Raum nicht geschlossen */
+#define ROOM_AREA_OK       0           /* Ergebnis von MeasureRoomArea */
+#define ROOM_AREA_ON_WALL     1           /* Klick auf eine Wand */
+#define ROOM_AREA_NOT_CLOSED     2           /* Raum nicht geschlossen */
 
-static WWFixedAsDWord cutX[MAXCUT], cutY[MAXCUT];
-static word nCutX, nCutY;
+static WWFixedAsDWord cutLinesX[CUT_LINE_MAX], cutLinesY[CUT_LINE_MAX];
+static word cutLineCountX, cutLineCountY;
 
 /* Schnittlinie sortiert einfuegen; fast gleiche nur einmal */
 static void _near
-AddCut(WWFixedAsDWord *c, word *n, WWFixedAsDWord v)
+AddCutLine(WWFixedAsDWord *cValue, word *count, WWFixedAsDWord value)
 {
-    word i, k;
+    word i, index;
 
-    for (i = 0; i < *n && (sdword) c[i] < (sdword) v; i++) ;
-    if (i < *n && (sdword) (c[i] - v) < 0x200) return;
-    if (i > 0 && (sdword) (v - c[i - 1]) < 0x200) return;
-    if (*n >= MAXCUT) return;
-    for (k = *n; k > i; k--) c[k] = c[k - 1];
-    c[i] = v;
-    (*n)++;
+    for (i = 0; i < *count && (sdword) cValue[i] < (sdword) value; i++) ;
+    if (i < *count && (sdword) (cValue[i] - value) < 0x200) return;
+    if (i > 0 && (sdword) (value - cValue[i - 1]) < 0x200) return;
+    if (*count >= CUT_LINE_MAX) return;
+    for (index = *count; index > i; index--) cValue[index] = cValue[index - 1];
+    cValue[i] = value;
+    (*count)++;
 }
 
 static Boolean _near
-IsOrtho(Wall *w)
+IsOrthogonal(Wall *wall)
 {
-    return AbsW(w->a.x - w->b.x) < 0x1000 || AbsW(w->a.y - w->b.y) < 0x1000;
+    return AbsoluteFixed(wall->start.x - wall->end.x) < 0x1000 || AbsoluteFixed(wall->start.y - wall->end.y) < 0x1000;
 }
 
 /* liegt der Punkt in der Wand (samt Ueberstand der eckigen Enden)? */
 static Boolean _near
-InWall(Wall *w, WWFixedAsDWord x, WWFixedAsDWord y)
+PointInWall(Wall *wall, WWFixedAsDWord x, WWFixedAsDWord y)
 {
-    FPt d, n;
-    WWFixedAsDWord half = w->th / 2, t;
+    FixedPoint delta, normal;
+    WWFixedAsDWord halfThickness = wall->thickness / 2, top;
 
     /* schneller Test mit dem umschliessenden Rechteck */
-    d.x = x - w->a.x;
-    d.y = y - w->a.y;
-    if (AbsW(d.x) > w->len + w->th || AbsW(d.y) > w->len + w->th) return FALSE;
-    t = Dot(&d, &w->u);
-    if ((sdword) t < -(sdword) half || (sdword) t > (sdword) (w->len + half)) return FALSE;
-    n.x = -(sdword) w->u.y;
-    n.y = w->u.x;
-    return AbsW(Dot(&d, &n)) <= half;
+    delta.x = x - wall->start.x;
+    delta.y = y - wall->start.y;
+    if (AbsoluteFixed(delta.x) > wall->length + wall->thickness || AbsoluteFixed(delta.y) > wall->length + wall->thickness) return FALSE;
+    top = DotProduct(&delta, &wall->direction);
+    if ((sdword) top < -(sdword) halfThickness || (sdword) top > (sdword) (wall->length + halfThickness)) return FALSE;
+    normal.x = -(sdword) wall->direction.y;
+    normal.y = wall->direction.x;
+    return AbsoluteFixed(DotProduct(&delta, &normal)) <= halfThickness;
 }
 
 /***********************************************************************
- *              SelectOldLabels
+ *              SelectOldRoomLabels
  ***********************************************************************
  * ZWECK:       Raumbeschriftungen markieren, die im eben berechneten Raum
  *              stehen (oder inzwischen auf einer Wand, weil der Raum
  *              geteilt wurde). Das Werkzeug ersetzt sie dann.
- * PARAMETER:   cell  Netz aus RoomArea
- *              w     Felder je Zeile
+ * PARAMETER:   cellGrid  Netz aus MeasureRoomArea
+ *              cellsPerRow     Felder je Zeile
  ***********************************************************************/
 static void
-SelectOldLabels(byte *cell, word w)
+SelectOldRoomLabels(byte *cellGrid, word cellsPerRow)
 {
-    PointDWFixed c;
+    PointDWFixed centerPoint;
     WWFixedAsDWord x, y, width;
-    word id, cx, cy;
-    byte v;
-    optr o;
+    word markId, cellX, cellY;
+    byte cellValue;
+    optr object;
 
-    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
-        if (GetMark(o, &id, &width) != MARK_ROOM) continue;
-        @call o::MSG_GO_GET_CENTER(&c);
-        x = ((dword) c.PDF_x.DWF_int << 16) | c.PDF_x.DWF_frac;
-        y = ((dword) c.PDF_y.DWF_int << 16) | c.PDF_y.DWF_frac;
-        for (cx = 0; cx < nCutX && (sdword) cutX[cx] <= (sdword) x; cx++) ;
-        for (cy = 0; cy < nCutY && (sdword) cutY[cy] <= (sdword) y; cy++) ;
-        if (cx == 0 || cy == 0 || cx == nCutX || cy == nCutY) continue;
-        v = cell[(cy - 1) * w + cx - 1];
-        if (v == CE_ROOM || v == CE_WALL)
-            @call o::MSG_GO_BECOME_SELECTED(HUM_MANUAL);
+    for (object = FirstPlanChild(activeBody, FALSE); object; object = NextPlanChild(object)) {
+        if (ReadMark(object, &markId, &width) != MARK_ROOM) continue;
+        @call object::MSG_GO_GET_CENTER(&centerPoint);
+        x = ((dword) centerPoint.PDF_x.DWF_int << 16) | centerPoint.PDF_x.DWF_frac;
+        y = ((dword) centerPoint.PDF_y.DWF_int << 16) | centerPoint.PDF_y.DWF_frac;
+        for (cellX = 0; cellX < cutLineCountX && (sdword) cutLinesX[cellX] <= (sdword) x; cellX++) ;
+        for (cellY = 0; cellY < cutLineCountY && (sdword) cutLinesY[cellY] <= (sdword) y; cellY++) ;
+        if (cellX == 0 || cellY == 0 || cellX == cutLineCountX || cellY == cutLineCountY) continue;
+        cellValue = cellGrid[(cellY - 1) * cellsPerRow + cellX - 1];
+        if (cellValue == CELL_ROOM || cellValue == CELL_WALL)
+            @call object::MSG_GO_BECOME_SELECTED(HUM_MANUAL);
     }
 }
 
 /***********************************************************************
- *              AddFloor
+ *              AddFloorArea
  ***********************************************************************
  * ZWECK:       Den eben berechneten Raum als Fluchtflaeche anlegen: ein
  *              hellgruenes Objekt ganz hinten auf dem Blatt.
- * PARAMETER:   cell   Netz aus RoomArea, Raum = CE_ROOM
+ * PARAMETER:   cell   Netz aus MeasureRoomArea, Raum = CELL_ROOM
  *              w, n   Felder je Zeile, Zeilen
  *              slant  es gibt schraege Waende
  * VORGEHEN:    Zusammenhaengende Felder werden zu moeglichst grossen
@@ -111,82 +111,82 @@ SelectOldLabels(byte *cell, word w)
  *              (Einheit 1/16 Punkt). Jedes Rechteck reicht ein wenig unter
  *              die Waende, die davor liegen; so bleibt kein Spalt.
  ***********************************************************************/
-#define FL_UNIT     16                  /* Einheiten je Punkt */
+#define FLOOR_UNIT     16                  /* Einheiten je Punkt */
 
 static sword _near
-FlUnit(WWFixedAsDWord v)
+FloorUnits(WWFixedAsDWord value)
 {
-    return (sword) (((sdword) v + 0x800) >> 12);
+    return (sword) (((sdword) value + 0x800) >> 12);
 }
 
 static void
-AddFloor(byte *cell, word w, word n, Boolean slant)
+AddFloorArea(byte *cellGrid, word width, word count, Boolean hasSlantWalls)
 {
-    GStateHandle  gs;
-    VMBlockHandle vm;
-    WWFixedAsDWord x0 = 0x7fffffff, y0 = 0x7fffffff, x1 = 0, y1 = 0;
-    word  x, y, e, d, i, id, col = floorKind ? C_STAIR : C_LGREEN;
-    sword grow = slant ? 3 * FL_UNIT : FL_UNIT;
-    FPt   c, q;
-    optr  o;
+    GStateHandle  gState;
+    VMBlockHandle vmBlockHandle;
+    WWFixedAsDWord leftX = 0x7fffffff, topY = 0x7fffffff, rightX = 0, bottomY = 0;
+    word  x, y, elementIndex, depth, i, markId, colorIndex = floorAreaKind ? COLOR_STAIRWELL : COLOR_LIGHT_GREEN;
+    sword growBy = hasSlantWalls ? 3 * FLOOR_UNIT : FLOOR_UNIT;
+    FixedPoint   center, otherPoint;
+    optr  object;
 
-    for (y = 0; y < n; y++)
-        for (x = 0; x < w; x++) {
-            if (cell[y * w + x] != CE_ROOM) continue;
-            if ((sdword) cutX[x] < (sdword) x0) x0 = cutX[x];
-            if ((sdword) cutY[y] < (sdword) y0) y0 = cutY[y];
-            if ((sdword) cutX[x + 1] > (sdword) x1) x1 = cutX[x + 1];
-            if ((sdword) cutY[y + 1] > (sdword) y1) y1 = cutY[y + 1];
+    for (y = 0; y < count; y++)
+        for (x = 0; x < width; x++) {
+            if (cellGrid[y * width + x] != CELL_ROOM) continue;
+            if ((sdword) cutLinesX[x] < (sdword) leftX) leftX = cutLinesX[x];
+            if ((sdword) cutLinesY[y] < (sdword) topY) topY = cutLinesY[y];
+            if ((sdword) cutLinesX[x + 1] > (sdword) rightX) rightX = cutLinesX[x + 1];
+            if ((sdword) cutLinesY[y + 1] > (sdword) bottomY) bottomY = cutLinesY[y + 1];
         }
-    gs = GrCreateGString(BodyFile(), GST_VMEM, &vm);
-    GrSetAreaMaskSys(gs, SDM_100);              /* siehe DrawSign() */
-    GrSetAreaColor(gs, CF_RGB, rgb[col][0], rgb[col][1], rgb[col][2]);
-    for (y = 0; y < n; y++) {
-        for (x = 0; x < w; x++) {
-            if (cell[y * w + x] != CE_ROOM) continue;
-            for (e = x + 1; e < w && cell[y * w + e] == CE_ROOM; e++) ;
+    gState = GrCreateGString(BodyFile(), GST_VMEM, &vmBlockHandle);
+    GrSetAreaMaskSys(gState, SDM_100);              /* siehe DrawSafetySign() */
+    GrSetAreaColor(gState, CF_RGB, colorRgbTable[colorIndex][0], colorRgbTable[colorIndex][1], colorRgbTable[colorIndex][2]);
+    for (y = 0; y < count; y++) {
+        for (x = 0; x < width; x++) {
+            if (cellGrid[y * width + x] != CELL_ROOM) continue;
+            for (elementIndex = x + 1; elementIndex < width && cellGrid[y * width + elementIndex] == CELL_ROOM; elementIndex++) ;
             /* so weit nach unten, wie dieselben Felder frei sind */
-            for (d = y + 1; d < n; d++) {
-                for (i = x; i < e && cell[d * w + i] == CE_ROOM; i++) ;
-                if (i < e) break;
+            for (depth = y + 1; depth < count; depth++) {
+                for (i = x; i < elementIndex && cellGrid[depth * width + i] == CELL_ROOM; i++) ;
+                if (i < elementIndex) break;
             }
-            GrFillRect(gs, FlUnit(cutX[x] - x0) - grow, FlUnit(cutY[y] - y0) - grow,
-                       FlUnit(cutX[e] - x0) + grow, FlUnit(cutY[d] - y0) + grow);
-            for (; d-- > y; )
-                for (i = x; i < e; i++) cell[d * w + i] = CE_DONE;
+            GrFillRect(gState, FloorUnits(cutLinesX[x] - leftX) - growBy, FloorUnits(cutLinesY[y] - topY) - growBy,
+                       FloorUnits(cutLinesX[elementIndex] - leftX) + growBy, FloorUnits(cutLinesY[depth] - topY) + growBy);
+            for (; depth-- > y; )
+                for (i = x; i < elementIndex; i++) cellGrid[depth * width + i] = CELL_DONE;
         }
     }
-    GrEndGString(gs);
-    GrDestroyGString(gs, 0, GSKT_LEAVE_DATA);
-    c.x = x0 + (sdword) (x1 - x0) / 2;
-    c.y = y0 + (sdword) (y1 - y0) / 2;
+    GrEndGString(gState);
+    GrDestroyGString(gState, 0, GSKT_LEAVE_DATA);
+    center.x = leftX + (sdword) (rightX - leftX) / 2;
+    center.y = topY + (sdword) (bottomY - topY) / 2;
 
-    UndoBegin(@UndoFloor);
-    Deselect();
+    BeginUndoStep(@UndoFloor);
+    DeselectAllObjects();
     /* liegt hier schon eine Flaeche, wird sie ersetzt */
-    for (o = FirstChild(gBody, FALSE), i = 0; o; o = NextChild(o)) {
-        if (MarkOf(o, &id) != MARK_FLOOR) continue;
-        GetCenter(o, &q);
-        if (AbsW(q.x - c.x) > 0x20000 || AbsW(q.y - c.y) > 0x20000) continue;
-        @call o::MSG_GO_BECOME_SELECTED(HUM_MANUAL);
+    for (object = FirstPlanChild(activeBody, FALSE), i = 0; object; object = NextPlanChild(object)) {
+        if (MarkOfObject(object, &markId) != MARK_FLOOR) continue;
+        ReadObjectCenter(object, &otherPoint);
+        if (AbsoluteFixed(otherPoint.x - center.x) > 0x20000 || AbsoluteFixed(otherPoint.y - center.y) > 0x20000) continue;
+        @call object::MSG_GO_BECOME_SELECTED(HUM_MANUAL);
         i++;
     }
-    if (i) @call gBody::MSG_GB_DELETE_SELECTED_GROBJS();
+    if (i) @call activeBody::MSG_GB_DELETE_SELECTED_GROBJS();
     MakeBegin();
-    AddGString(vm, &c, 0x10000 / FL_UNIT, 0, MARK_FLOOR, floorKind);
+    AddGStringObject(vmBlockHandle, &center, 0x10000 / FLOOR_UNIT, 0, MARK_FLOOR, floorAreaKind);
     MakeEnd();
-    LowerSelected();
-    UndoEnd();
+    LowerSelectedObjects();
+    EndUndoStep();
 }
 
 /***********************************************************************
- *              RoomArea
+ *              MeasureRoomArea
  ***********************************************************************
  * ZWECK:       Flaeche des Raums berechnen, in dem der Punkt p liegt.
  * PARAMETER:   p     Punkt auf dem Blatt
  *              area  bekommt die Flaeche in cm2
  *              floor TRUE: den Raum gleich gruen anlegen (Fluchtflaeche)
- * RUECKGABE:   RA_OK, RA_WALL oder RA_OPEN
+ * RUECKGABE:   ROOM_AREA_OK, ROOM_AREA_ON_WALL oder ROOM_AREA_NOT_CLOSED
  * VORGEHEN:    1. Alle Wandkanten geben waagrechte und senkrechte
  *                 Schnittlinien; dazwischen entsteht ein Netz aus
  *                 Rechtecken, die ganz Wand oder ganz frei sind. Bei
@@ -202,125 +202,125 @@ AddFloor(byte *cell, word w, word n, Boolean slant)
  *              Bei Erfolg sind alte Beschriftungen des Raums markiert.
  ***********************************************************************/
 static word
-RoomArea(FPt *p, dword *area, Boolean floor)
+MeasureRoomArea(FixedPoint *point, dword *areaValue, Boolean floor)
 {
-    word i, x, y, w, n, cx = 0, cy = 0, res = RA_OK;
-    Boolean slant = FALSE, more;
-    WWFixedAsDWord h, mx, my;
-    MemHandle mh;
-    byte *cell, *c;
-    dword rowMm, hMm;
+    word i, x, y, width, count, cellX = 0, cellY = 0, result = ROOM_AREA_OK;
+    Boolean hasSlantWalls = FALSE, hasMore;
+    WWFixedAsDWord height, middleX, middleY;
+    MemHandle memoryHandle;
+    byte *cellGrid, *cellPointer;
+    dword rowMm, heightMm;
 
-    nCutX = nCutY = 0;
-    for (i = 0; i < nWalls; i++) {
-        h = walls[i].th / 2;
-        if (!IsOrtho(&walls[i])) slant = TRUE;
+    cutLineCountX = cutLineCountY = 0;
+    for (i = 0; i < wallCount; i++) {
+        height = walls[i].thickness / 2;
+        if (!IsOrthogonal(&walls[i])) hasSlantWalls = TRUE;
         /* Kanten samt Ueberstand; bei schraegen Waenden der Umriss */
-        AddCut(cutX, &nCutX, ((sdword) walls[i].a.x < (sdword) walls[i].b.x ? walls[i].a.x : walls[i].b.x) - h);
-        AddCut(cutX, &nCutX, ((sdword) walls[i].a.x > (sdword) walls[i].b.x ? walls[i].a.x : walls[i].b.x) + h);
-        AddCut(cutY, &nCutY, ((sdword) walls[i].a.y < (sdword) walls[i].b.y ? walls[i].a.y : walls[i].b.y) - h);
-        AddCut(cutY, &nCutY, ((sdword) walls[i].a.y > (sdword) walls[i].b.y ? walls[i].a.y : walls[i].b.y) + h);
-        if (IsOrtho(&walls[i])) continue;
+        AddCutLine(cutLinesX, &cutLineCountX, ((sdword) walls[i].start.x < (sdword) walls[i].end.x ? walls[i].start.x : walls[i].end.x) - height);
+        AddCutLine(cutLinesX, &cutLineCountX, ((sdword) walls[i].start.x > (sdword) walls[i].end.x ? walls[i].start.x : walls[i].end.x) + height);
+        AddCutLine(cutLinesY, &cutLineCountY, ((sdword) walls[i].start.y < (sdword) walls[i].end.y ? walls[i].start.y : walls[i].end.y) - height);
+        AddCutLine(cutLinesY, &cutLineCountY, ((sdword) walls[i].start.y > (sdword) walls[i].end.y ? walls[i].start.y : walls[i].end.y) + height);
+        if (IsOrthogonal(&walls[i])) continue;
     }
-    if (nCutX < 3 || nCutY < 3) return RA_OPEN;
+    if (cutLineCountX < 3 || cutLineCountY < 3) return ROOM_AREA_NOT_CLOSED;
     /* ein Streifen rundherum, an dem "offen" erkannt wird */
-    AddCut(cutX, &nCutX, cutX[0] - 0x20000);
-    AddCut(cutX, &nCutX, cutX[nCutX - 1] + 0x20000);
-    AddCut(cutY, &nCutY, cutY[0] - 0x20000);
-    AddCut(cutY, &nCutY, cutY[nCutY - 1] + 0x20000);
-    if (slant) {
-        mx = cutX[0]; h = (cutX[nCutX - 1] - mx) / (FINE_CUTS + 1);
-        for (i = 1; i <= FINE_CUTS; i++) AddCut(cutX, &nCutX, mx + h * i);
-        my = cutY[0]; h = (cutY[nCutY - 1] - my) / (FINE_CUTS + 1);
-        for (i = 1; i <= FINE_CUTS; i++) AddCut(cutY, &nCutY, my + h * i);
+    AddCutLine(cutLinesX, &cutLineCountX, cutLinesX[0] - 0x20000);
+    AddCutLine(cutLinesX, &cutLineCountX, cutLinesX[cutLineCountX - 1] + 0x20000);
+    AddCutLine(cutLinesY, &cutLineCountY, cutLinesY[0] - 0x20000);
+    AddCutLine(cutLinesY, &cutLineCountY, cutLinesY[cutLineCountY - 1] + 0x20000);
+    if (hasSlantWalls) {
+        middleX = cutLinesX[0]; height = (cutLinesX[cutLineCountX - 1] - middleX) / (FINE_CUT_COUNT + 1);
+        for (i = 1; i <= FINE_CUT_COUNT; i++) AddCutLine(cutLinesX, &cutLineCountX, middleX + height * i);
+        middleY = cutLinesY[0]; height = (cutLinesY[cutLineCountY - 1] - middleY) / (FINE_CUT_COUNT + 1);
+        for (i = 1; i <= FINE_CUT_COUNT; i++) AddCutLine(cutLinesY, &cutLineCountY, middleY + height * i);
     }
-    if ((sdword) p->x <= (sdword) cutX[0] || (sdword) p->x >= (sdword) cutX[nCutX - 1] ||
-        (sdword) p->y <= (sdword) cutY[0] || (sdword) p->y >= (sdword) cutY[nCutY - 1])
-        return RA_OPEN;
+    if ((sdword) point->x <= (sdword) cutLinesX[0] || (sdword) point->x >= (sdword) cutLinesX[cutLineCountX - 1] ||
+        (sdword) point->y <= (sdword) cutLinesY[0] || (sdword) point->y >= (sdword) cutLinesY[cutLineCountY - 1])
+        return ROOM_AREA_NOT_CLOSED;
 
-    w = nCutX - 1;                              /* Felder je Zeile */
-    n = nCutY - 1;                              /* Zeilen */
-    mh = MemAlloc(w * n, HF_SWAPABLE, HAF_LOCK | HAF_ZERO_INIT);
-    cell = MemDeref(mh);
+    width = cutLineCountX - 1;                              /* Felder je Zeile */
+    count = cutLineCountY - 1;                              /* Zeilen */
+    memoryHandle = MemAlloc(width * count, HF_SWAPABLE, HAF_LOCK | HAF_ZERO_INIT);
+    cellGrid = MemDeref(memoryHandle);
 
     /* Felder unter Waenden kennzeichnen (Pruefpunkt: Feldmitte) */
-    for (y = 0, c = cell; y < n; y++) {
-        my = (sdword) cutY[y] + (sdword) (cutY[y + 1] - cutY[y]) / 2;
-        for (x = 0; x < w; x++, c++) {
-            mx = (sdword) cutX[x] + (sdword) (cutX[x + 1] - cutX[x]) / 2;
-            for (i = 0; i < nWalls; i++)
-                if (InWall(&walls[i], mx, my)) { *c = CE_WALL; break; }
+    for (y = 0, cellPointer = cellGrid; y < count; y++) {
+        middleY = (sdword) cutLinesY[y] + (sdword) (cutLinesY[y + 1] - cutLinesY[y]) / 2;
+        for (x = 0; x < width; x++, cellPointer++) {
+            middleX = (sdword) cutLinesX[x] + (sdword) (cutLinesX[x + 1] - cutLinesX[x]) / 2;
+            for (i = 0; i < wallCount; i++)
+                if (PointInWall(&walls[i], middleX, middleY)) { *cellPointer = CELL_WALL; break; }
         }
     }
-    while ((sdword) cutX[cx + 1] < (sdword) p->x) cx++;
-    while ((sdword) cutY[cy + 1] < (sdword) p->y) cy++;
-    c = cell + cy * w + cx;
-    if (*c == CE_WALL) {
-        res = RA_WALL;
+    while ((sdword) cutLinesX[cellX + 1] < (sdword) point->x) cellX++;
+    while ((sdword) cutLinesY[cellY + 1] < (sdword) point->y) cellY++;
+    cellPointer = cellGrid + cellY * width + cellX;
+    if (*cellPointer == CELL_WALL) {
+        result = ROOM_AREA_ON_WALL;
     } else {
         /* ausbreiten: abwechselnd vorwaerts und rueckwaerts durch das
          * Netz, bis sich nichts mehr aendert */
-        *c = CE_ROOM;
+        *cellPointer = CELL_ROOM;
         do {
-            more = FALSE;
-            for (i = 0; i < w * n; i++) {
-                if (cell[i] != CE_FREE) continue;
-                x = i % w;
-                if ((x && cell[i - 1] == CE_ROOM) || (i >= w && cell[i - w] == CE_ROOM))
-                    cell[i] = CE_ROOM, more = TRUE;
+            hasMore = FALSE;
+            for (i = 0; i < width * count; i++) {
+                if (cellGrid[i] != CELL_FREE) continue;
+                x = i % width;
+                if ((x && cellGrid[i - 1] == CELL_ROOM) || (i >= width && cellGrid[i - width] == CELL_ROOM))
+                    cellGrid[i] = CELL_ROOM, hasMore = TRUE;
             }
-            for (i = w * n; i-- > 0; ) {
-                if (cell[i] != CE_FREE) continue;
-                x = i % w;
-                if ((x + 1 < w && cell[i + 1] == CE_ROOM) ||
-                    (i + w < w * n && cell[i + w] == CE_ROOM))
-                    cell[i] = CE_ROOM, more = TRUE;
+            for (i = width * count; i-- > 0; ) {
+                if (cellGrid[i] != CELL_FREE) continue;
+                x = i % width;
+                if ((x + 1 < width && cellGrid[i + 1] == CELL_ROOM) ||
+                    (i + width < width * count && cellGrid[i + width] == CELL_ROOM))
+                    cellGrid[i] = CELL_ROOM, hasMore = TRUE;
             }
-        } while (more);
+        } while (hasMore);
 
-        *area = 0;
-        for (y = 0, c = cell; y < n; y++) {
+        *areaValue = 0;
+        for (y = 0, cellPointer = cellGrid; y < count; y++) {
             rowMm = 0;                          /* Breite des Raums in dieser Zeile */
-            for (x = 0; x < w; x++, c++) {
-                if (*c != CE_ROOM) continue;
-                if (x == 0 || y == 0 || x == w - 1 || y == n - 1) res = RA_OPEN;
-                rowMm += MmFromPt(cutX[x + 1]) - MmFromPt(cutX[x]);
+            for (x = 0; x < width; x++, cellPointer++) {
+                if (*cellPointer != CELL_ROOM) continue;
+                if (x == 0 || y == 0 || x == width - 1 || y == count - 1) result = ROOM_AREA_NOT_CLOSED;
+                rowMm += MmFromPoints(cutLinesX[x + 1]) - MmFromPoints(cutLinesX[x]);
             }
-            hMm = MmFromPt(cutY[y + 1]) - MmFromPt(cutY[y]);
-            *area += (rowMm * hMm + 50) / 100;  /* mm2 -> cm2 */
+            heightMm = MmFromPoints(cutLinesY[y + 1]) - MmFromPoints(cutLinesY[y]);
+            *areaValue += (rowMm * heightMm + 50) / 100;  /* mm2 -> cm2 */
         }
     }
-    if (res == RA_OK) {
-        if (floor) AddFloor(cell, w, n, slant);
-        else SelectOldLabels(cell, w);
+    if (result == ROOM_AREA_OK) {
+        if (floor) AddFloorArea(cellGrid, width, count, hasSlantWalls);
+        else SelectOldRoomLabels(cellGrid, width);
     }
-    MemFree(mh);
-    return res;
+    MemFree(memoryHandle);
+    return result;
 }
 
 /***********************************************************************
- *              AddRoomLabel
+ *              AddRoomNameLabel
  ***********************************************************************
  * ZWECK:       Raumname und auf Wunsch die Flaeche in den Raum schreiben.
  *              Der Text ist ein normales Textobjekt und kann mit dem
  *              Text-Werkzeug geaendert werden.
- * PARAMETER:   c     Mitte des Textes
- *              area  Flaeche in cm2
+ * PARAMETER:   center     Mitte des Textes
+ *              areaValue  Flaeche in cm2
  ***********************************************************************/
 static void
-AddRoomLabel(FPt *c, dword area)
+AddRoomNameLabel(FixedPoint *center, dword areaValue)
 {
-    char buf[60], *p = buf;
+    char textBuffer[60], *textEnd = textBuffer;
 
-    Boolean m2 = !roomName || (area && (opts & OP_ROOMAREA));
+    Boolean showSquareMeters = !roomNameIndex || (areaValue && (planOptions & OPTION_ROOM_AREA));
 
-    if (roomName) p = PutField(p, @StrRooms, roomName);
-    if (m2) {
-        if (roomName) *p++ = '\r';
-        p = PutM2(p, area);
-        p = PutS(p, " m2");
+    if (roomNameIndex) textEnd = AppendListField(textEnd, @StrRooms, roomNameIndex);
+    if (showSquareMeters) {
+        if (roomNameIndex) *textEnd++ = '\r';
+        textEnd = AppendSquareMeters(textEnd, areaValue);
+        textEnd = AppendText(textEnd, " m2");
     }
-    AddText(c, 90, (roomName && m2) ? 26 : 14, buf, (gScale <= 100) ? 12 : 10, m2, 0, MARK_ROOM);
+    AddPlanText(center, 90, (roomNameIndex && showSquareMeters) ? 26 : 14, textBuffer, (activeScale <= 100) ? 12 : 10, showSquareMeters, 0, MARK_ROOM);
 }
 
 /***********************************************************************
@@ -330,19 +330,19 @@ AddRoomLabel(FPt *c, dword area)
  * den Planrahmen und die Legende.
  ***********************************************************************/
 
-static FPt planLo, planHi;               /* Umriss der Waende, siehe PlanBounds */
-static FPt overLo, overHi;               /* Feld "Uebersichtsplan", leer: Lo > Hi */
+static FixedPoint planLowCorner, planHighCorner;               /* Umriss der Waende, siehe MeasurePlanBounds */
+static FixedPoint overviewLowCorner, overviewHighCorner;               /* Feld "Uebersichtsplan", leer: Lo > Hi */
 
 /* liegt der Punkt im Rechteck? */
 static Boolean _near
-Inside(FPt *p, FPt *lo, FPt *hi)
+PointInsideObject(FixedPoint *point, FixedPoint *lowCorner, FixedPoint *highCorner)
 {
-    return (sdword) p->x >= (sdword) lo->x && (sdword) p->x <= (sdword) hi->x &&
-           (sdword) p->y >= (sdword) lo->y && (sdword) p->y <= (sdword) hi->y;
+    return (sdword) point->x >= (sdword) lowCorner->x && (sdword) point->x <= (sdword) highCorner->x &&
+           (sdword) point->y >= (sdword) lowCorner->y && (sdword) point->y <= (sdword) highCorner->y;
 }
 
 /***********************************************************************
- *              Fixed
+ *              IsFixedSizeObject
  ***********************************************************************
  * ZWECK:       Bleibt dieses Objekt stehen, wenn der Plan umgerechnet,
  *              gedreht oder verschoben wird? Das gilt fuer Rahmen und
@@ -351,189 +351,189 @@ Inside(FPt *p, FPt *lo, FPt *hi)
  *              Zeichen Sammelstelle. Tueren, Fluchtwege und alle anderen
  *              Zeichen gehoeren immer zum Plan, ebenso alles innerhalb
  *              der Aussenwaende, auch wenn er in das Feld hineinragt.
- * PARAMETER:   o     Objekt
- *              mark  seine Marke, id  Nummer dazu
+ * PARAMETER:   object     Objekt
+ *              mark  seine Marke, markId  Nummer dazu
  ***********************************************************************/
 static Boolean
-Fixed(optr o, word mark, word id)
+IsFixedSizeObject(optr object, word mark, word markId)
 {
-    FPt c;
+    FixedPoint center;
 
     if (mark == MARK_FRAME || mark == MARK_LEGEND) return TRUE;
-    if ((sdword) overLo.x > (sdword) overHi.x) return FALSE;
+    if ((sdword) overviewLowCorner.x > (sdword) overviewHighCorner.x) return FALSE;
     if (mark >= MARK_WALL && mark <= MARK_FLOOR &&
-        !(mark == MARK_SIGN && id == SYM_ASSEMBLY)) return FALSE;
-    GetCenter(o, &c);
-    return Inside(&c, &overLo, &overHi) && !Inside(&c, &planLo, &planHi);
+        !(mark == MARK_SIGN && markId == SYMBOL_ASSEMBLY)) return FALSE;
+    ReadObjectCenter(object, &center);
+    return PointInsideObject(&center, &overviewLowCorner, &overviewHighCorner) && !PointInsideObject(&center, &planLowCorner, &planHighCorner);
 }
 
 /***********************************************************************
- *              PlanBounds
+ *              MeasurePlanBounds
  ***********************************************************************
  * ZWECK:       Umschliessendes Rechteck des Plans: Waende, sonst die
  *              Mitten aller Objekte.
  * RUECKGABE:   FALSE, wenn noch nichts gezeichnet ist
  ***********************************************************************/
 static Boolean
-PlanBounds(FPt *lo, FPt *hi)
+MeasurePlanBounds(FixedPoint *lowCorner, FixedPoint *highCorner)
 {
-    word i, id, k;
-    FPt  c;
-    optr o;
-    Boolean any = FALSE;
+    word i, markId, index;
+    FixedPoint  center;
+    optr object;
+    Boolean foundAny = FALSE;
 
-    lo->x = lo->y = 0x7fffffff;
-    hi->x = hi->y = 0x80000000;
-    overLo.x = 1;
-    overHi.x = 0;
-#define GROW(p) \
-    if ((sdword) (p).x < (sdword) lo->x) lo->x = (p).x; \
-    if ((sdword) (p).y < (sdword) lo->y) lo->y = (p).y; \
-    if ((sdword) (p).x > (sdword) hi->x) hi->x = (p).x; \
-    if ((sdword) (p).y > (sdword) hi->y) hi->y = (p).y;
-    CollectWalls();
-    for (i = 0; i < nWalls; i++) {
-        GROW(walls[i].a);
-        GROW(walls[i].b);
-        any = TRUE;
+    lowCorner->x = lowCorner->y = 0x7fffffff;
+    highCorner->x = highCorner->y = 0x80000000;
+    overviewLowCorner.x = 1;
+    overviewHighCorner.x = 0;
+#define GROW_BOUNDS(p) \
+    if ((sdword) (p).x < (sdword) lowCorner->x) lowCorner->x = (p).x; \
+    if ((sdword) (p).y < (sdword) lowCorner->y) lowCorner->y = (p).y; \
+    if ((sdword) (p).x > (sdword) highCorner->x) highCorner->x = (p).x; \
+    if ((sdword) (p).y > (sdword) highCorner->y) highCorner->y = (p).y;
+    CollectPlanWalls();
+    for (i = 0; i < wallCount; i++) {
+        GROW_BOUNDS(walls[i].start);
+        GROW_BOUNDS(walls[i].end);
+        foundAny = TRUE;
     }
-    planLo = *lo;
-    planHi = *hi;
+    planLowCorner = *lowCorner;
+    planHighCorner = *highCorner;
     /* Feld fuer den Uebersichtsplan suchen */
-    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
-        RectDWFixed r;
+    for (object = FirstPlanChild(activeBody, FALSE); object; object = NextPlanChild(object)) {
+        RectDWFixed bounds;
 
-        if (MarkOf(o, &id) != MARK_FRAME || id != FR_OVER) continue;
-        @call o::MSG_GO_GET_DWF_PARENT_BOUNDS(&r);
-        overLo.x = DWFtoW(r.RDWF_left);
-        overLo.y = DWFtoW(r.RDWF_top);
-        overHi.x = DWFtoW(r.RDWF_right);
-        overHi.y = DWFtoW(r.RDWF_bottom);
+        if (MarkOfObject(object, &markId) != MARK_FRAME || markId != FRAME_PART_OVERVIEW) continue;
+        @call object::MSG_GO_GET_DWF_PARENT_BOUNDS(&bounds);
+        overviewLowCorner.x = DWordFixedToFixed(bounds.RDWF_left);
+        overviewLowCorner.y = DWordFixedToFixed(bounds.RDWF_top);
+        overviewHighCorner.x = DWordFixedToFixed(bounds.RDWF_right);
+        overviewHighCorner.y = DWordFixedToFixed(bounds.RDWF_bottom);
         break;
     }
-    if (any) return TRUE;
-    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
-        k = MarkOf(o, &id);
-        if (Fixed(o, k, id)) continue;
-        GetCenter(o, &c);
-        GROW(c);
-        any = TRUE;
+    if (foundAny) return TRUE;
+    for (object = FirstPlanChild(activeBody, FALSE); object; object = NextPlanChild(object)) {
+        index = MarkOfObject(object, &markId);
+        if (IsFixedSizeObject(object, index, markId)) continue;
+        ReadObjectCenter(object, &center);
+        GROW_BOUNDS(center);
+        foundAny = TRUE;
     }
-#undef GROW
-    return any;
+#undef GROW_BOUNDS
+    return foundAny;
 }
 
 /* Bleibt dieses Objekt beim Umrechnen gleich gross und beim Drehen
  * aufrecht? Das gilt fuer Texte und Zeichen, nicht aber fuer Pfeile. */
 static Boolean _near
-StaysUpright(optr o, word m, word id, Boolean turn)
+StaysUprightOnTurn(optr object, word mark, word markId, Boolean isTurn)
 {
-    if (m == MARK_SIGN) return !(turn && (id == SYM_ARR || id == SYM_ARF));
-    return IsClass(o, (ClassStruct *) &TextGuardianClass);
+    if (mark == MARK_SIGN) return !(isTurn && (markId == SYMBOL_ARROW_GREEN || markId == SYMBOL_ARROW_RED));
+    return ObjectIsClass(object, (ClassStruct *) &TextGuardianClass);
 }
 
 /***********************************************************************
- *              RescaleAll
+ *              RescaleAllObjects
  ***********************************************************************
  * ZWECK:       Die vorhandene Zeichnung auf einen neuen Massstab bringen:
  *              1:100 -> 1:50 macht alles auf dem Blatt doppelt so gross.
- * PARAMETER:   from, to  alter und neuer Massstab
+ * PARAMETER:   fromScale, toScale  alter und neuer Massstab
  * VORGEHEN:    Abstand jedes Objekts von der Mitte des Plans und seine
- *              Groesse mal from/to. Waende und Fluchtwege bekommen die neue
+ *              Groesse mal fromScale/toScale. Waende und Fluchtwege bekommen die neue
  *              Breite; Zeichen und Texte behalten ihre Groesse.
  ***********************************************************************/
 static void
-RescaleAll(word from, word to)
+RescaleAllObjects(word fromScale, word toScale)
 {
     GrObjAnchoredScaleData sd;
-    WWFixedAsDWord f = GrUDivWWFixed(MakeWWFixed(from), MakeWWFixed(to)), width;
-    WWFixed nw;
-    FPt  lo, hi, c, m;
-    word id, k;
-    optr o, w;
+    WWFixedAsDWord factor = GrUDivWWFixed(MakeWWFixed(fromScale), MakeWWFixed(toScale)), width;
+    WWFixed newLineWidth;
+    FixedPoint  lowCorner, highCorner, center, middle;
+    word markId, index;
+    optr object, windowObject;
 
-    if (!PlanBounds(&lo, &hi)) return;
-    m.x = lo.x + (sdword) (hi.x - lo.x) / 2;
-    m.y = lo.y + (sdword) (hi.y - lo.y) / 2;
-    Deselect();
+    if (!MeasurePlanBounds(&lowCorner, &highCorner)) return;
+    middle.x = lowCorner.x + (sdword) (highCorner.x - lowCorner.x) / 2;
+    middle.y = lowCorner.y + (sdword) (highCorner.y - lowCorner.y) / 2;
+    DeselectAllObjects();
     @call process::MSG_GEN_PROCESS_UNDO_IGNORE_ACTIONS(FALSE);
-    WW(sd.GOASD_scale.GOSD_xScale) = f;
-    WW(sd.GOASD_scale.GOSD_yScale) = f;
+    FixedAsDWord(sd.GOASD_scale.GOSD_xScale) = factor;
+    FixedAsDWord(sd.GOASD_scale.GOSD_yScale) = factor;
     sd.GOASD_scaleAnchor = HANDLE_CENTER;
-    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
-        k = MarkOf(o, &id);
-        if (Fixed(o, k, id)) continue;
-        GetCenter(o, &c);
-        c.x = m.x + GrMulWWFixed(c.x - m.x, f);
-        c.y = m.y + GrMulWWFixed(c.y - m.y, f);
-        if (!StaysUpright(o, k, id, FALSE)) {
-            if (k == MARK_WALL || k == MARK_ROUTE) {
-                w = (k == MARK_ROUTE) ? FirstChild(o, TRUE) : o;
-                GetMark(w, &id, &width);
-                WW(nw) = GrMulWWFixed(width, f);
-                @call w::MSG_GO_SET_LINE_WIDTH(nw);
+    for (object = FirstPlanChild(activeBody, FALSE); object; object = NextPlanChild(object)) {
+        index = MarkOfObject(object, &markId);
+        if (IsFixedSizeObject(object, index, markId)) continue;
+        ReadObjectCenter(object, &center);
+        center.x = middle.x + GrMulWWFixed(center.x - middle.x, factor);
+        center.y = middle.y + GrMulWWFixed(center.y - middle.y, factor);
+        if (!StaysUprightOnTurn(object, index, markId, FALSE)) {
+            if (index == MARK_WALL || index == MARK_ROUTE) {
+                windowObject = (index == MARK_ROUTE) ? FirstPlanChild(object, TRUE) : object;
+                ReadMark(windowObject, &markId, &width);
+                FixedAsDWord(newLineWidth) = GrMulWWFixed(width, factor);
+                @call windowObject::MSG_GO_SET_LINE_WIDTH(newLineWidth);
             }
-            @call o::MSG_GO_SCALE(&sd);
+            @call object::MSG_GO_SCALE(&sd);
         }
-        SetCenter(o, &c);
+        SetObjectCenter(object, &center);
     }
     @call process::MSG_GEN_PROCESS_UNDO_ACCEPT_ACTIONS();
 }
 
 /* Zeichnung verschieben */
 static void
-MovePlan(WWFixedAsDWord dx, WWFixedAsDWord dy)
+MoveWholePlan(WWFixedAsDWord dxValue, WWFixedAsDWord dyValue)
 {
-    FPt  c;
-    word id, k;
-    optr o;
+    FixedPoint  center;
+    word markId, index;
+    optr object;
 
-    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
-        k = MarkOf(o, &id);
-        if (Fixed(o, k, id)) continue;
-        GetCenter(o, &c);
-        c.x += dx;
-        c.y += dy;
-        SetCenter(o, &c);
+    for (object = FirstPlanChild(activeBody, FALSE); object; object = NextPlanChild(object)) {
+        index = MarkOfObject(object, &markId);
+        if (IsFixedSizeObject(object, index, markId)) continue;
+        ReadObjectCenter(object, &center);
+        center.x += dxValue;
+        center.y += dyValue;
+        SetObjectCenter(object, &center);
     }
-    haveLast = haveRoute = FALSE;
+    haveLastWallEnd = haveRouteEnd = FALSE;
 }
 
 /***********************************************************************
- *              RotatePlan
+ *              RotateWholePlan
  ***********************************************************************
  * ZWECK:       Zeichnung um 90 Grad im Uhrzeigersinn drehen, damit der
  *              Plan am Aushangort lagerichtig haengt: Was fuer den
  *              Betrachter links liegt, muss auch im Plan links liegen.
  *              Zeichen und Texte wandern mit, bleiben aber aufrecht.
- * PARAMETER:   to  neue Mitte des Plans
+ * PARAMETER:   toPoint  neue Mitte des Plans
  ***********************************************************************/
 static void
-RotatePlan(FPt *to)
+RotateWholePlan(FixedPoint *toPoint)
 {
-    FPt  lo, hi, c, m;
-    WWFixedAsDWord dx;
-    word id, k;
-    optr o;
+    FixedPoint  lowCorner, highCorner, center, middle;
+    WWFixedAsDWord dxValue;
+    word markId, index;
+    optr object;
 
-    if (!PlanBounds(&lo, &hi)) return;
-    m.x = lo.x + (sdword) (hi.x - lo.x) / 2;
-    m.y = lo.y + (sdword) (hi.y - lo.y) / 2;
-    Deselect();
+    if (!MeasurePlanBounds(&lowCorner, &highCorner)) return;
+    middle.x = lowCorner.x + (sdword) (highCorner.x - lowCorner.x) / 2;
+    middle.y = lowCorner.y + (sdword) (highCorner.y - lowCorner.y) / 2;
+    DeselectAllObjects();
     @call process::MSG_GEN_PROCESS_UNDO_IGNORE_ACTIONS(FALSE);
-    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
-        k = MarkOf(o, &id);
-        if (Fixed(o, k, id)) continue;
-        GetCenter(o, &c);
-        dx = c.x - m.x;
-        c.x = to->x - (c.y - m.y);
-        c.y = to->y + dx;
-        if (!StaysUpright(o, k, id, TRUE))
-            @call o::MSG_GO_ROTATE(MakeWWFixed(270), HANDLE_CENTER);
-        SetCenter(o, &c);
+    for (object = FirstPlanChild(activeBody, FALSE); object; object = NextPlanChild(object)) {
+        index = MarkOfObject(object, &markId);
+        if (IsFixedSizeObject(object, index, markId)) continue;
+        ReadObjectCenter(object, &center);
+        dxValue = center.x - middle.x;
+        center.x = toPoint->x - (center.y - middle.y);
+        center.y = toPoint->y + dxValue;
+        if (!StaysUprightOnTurn(object, index, markId, TRUE))
+            @call object::MSG_GO_ROTATE(MakeWWFixed(270), HANDLE_CENTER);
+        SetObjectCenter(object, &center);
     }
     @call process::MSG_GEN_PROCESS_UNDO_ACCEPT_ACTIONS();
-    haveLast = haveRoute = FALSE;
+    haveLastWallEnd = haveRouteEnd = FALSE;
 }
 
 #pragma code_seg()

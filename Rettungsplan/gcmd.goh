@@ -1,6 +1,6 @@
 /***********************************************************************
  *
- *  PROJEKT:   Rettungsplan 1.1 fuer FreeGEOS
+ *  PROJEKT:   Rettungsplan 1.1.3 fuer FreeGEOS
  *  DATEI:     gcmd.goh  -  Befehle aus Menue und Leiste "Plan" und
  *                          aus den Dialogen (Prozess-Thread)
  *
@@ -25,7 +25,7 @@
  * nichts zu tun, auch wenn ein Knopf noch bedienbar war. */
 @method GProcessClass, MSG_GP_SET_TOOL
 {
-    SetTool((numSelections == 0) ? T_NONE : selection);
+    SetCurrentTool((numSelections == 0) ? TOOL_NONE : selection);
 }
 
 /* Die folgenden Methoden sind die Vorgaben: Wandstaerke, Tuerart und
@@ -36,73 +36,73 @@
  * benutzt wird alles beim naechsten Zug in gtool.goh. */
 @method GProcessClass, MSG_GP_SET_WALL
 {
-    wallMm = selection;
-    StatusPreset(0, T_WALL);
+    wallThicknessMm = selection;
+    ShowPresetStatus(0, TOOL_WALL);
 }
 
 @method GProcessClass, MSG_GP_SET_DOOR_KIND
 {
-    char buf[60];
+    char textBuffer[60];
 
     doorKind = selection;
-    PutField(PutField(buf, @StrPreset, 6), @StrDoors, doorKind);
-    Status(buf);
+    AppendListField(AppendListField(textBuffer, @StrPreset, 6), @StrDoors, doorKind);
+    SetStatusText(textBuffer);
 }
 
 @method GProcessClass, MSG_GP_SET_DOOR_WIDTH
 {
-    doorMm = selection;
-    StatusPreset(1, T_DOOR);
+    doorWidthMm = selection;
+    ShowPresetStatus(1, TOOL_DOOR);
 }
 
 @method GProcessClass, MSG_GP_SET_WIN_WIDTH
 {
-    winMm = selection;
-    StatusPreset(2, T_WINDOW);
+    windowWidthMm = selection;
+    ShowPresetStatus(2, TOOL_WINDOW);
 }
 
 @method GProcessClass, MSG_GP_SET_NAME
 {
-    roomName = selection;
-    StatusPreset(3, T_AREA);
+    roomNameIndex = selection;
+    ShowPresetStatus(3, TOOL_AREA);
 }
 
 @method GProcessClass, MSG_GP_SET_FLOOR
 {
-    floorKind = selection;
-    StatusPreset(4, T_FLOOR);
+    floorAreaKind = selection;
+    ShowPresetStatus(4, TOOL_FLOOR);
 }
 
 @method GProcessClass, MSG_GP_SET_ROUTE
 {
-    routeMm = selection;
-    StatusPreset(5, T_ROUTE);
+    routeWidthMm = selection;
+    ShowPresetStatus(5, TOOL_ROUTE);
 }
 
-@method GProcessClass, MSG_GP_SET_SNAP       { snapMm = selection; }
-@method GProcessClass, MSG_GP_SET_OPTS       { opts = selectedBooleans; }
+@method GProcessClass, MSG_GP_SET_SNAP       { snapGridMm = selection; }
+@method GProcessClass, MSG_GP_SET_OPTS       { planOptions = selectedBooleans; }
 
-/* Gitter des Lineals nach gridMm und Massstab stellen */
+/* Gitter des Lineals nach visibleGridMm und Massstab stellen */
 static void _near
-UpdateGrid(void)
+UpdateVisibleGrid(void)
 {
     optr ruler;
 
-    if (!gBody) return;
-    ruler = ConstructOptr(OptrToHandle(gBody), OptrToChunk(@GHorizRuler));
-    if (gridMm) {
-        @call ruler::MSG_VIS_RULER_SET_GRID_SPACING(PtFromMm(gridMm));
+    if (!activeBody) return;
+    ruler = ConstructOptr(OptrToHandle(activeBody), OptrToChunk(@GHorizRuler));
+    if (visibleGridMm) {
+        @call ruler::MSG_VIS_RULER_SET_GRID_SPACING(PointsFromMm(visibleGridMm));
         @call ruler::MSG_VIS_RULER_SHOW_GRID();
     } else {
         @call ruler::MSG_VIS_RULER_HIDE_GRID();
     }
-    @call gBody::MSG_GB_INVALIDATE();
+    @call activeBody::MSG_GB_INVALIDATE();
 }
 
 @method GProcessClass, MSG_GP_SET_GRID
 {
-    gridMm = selection;
-    UpdateGrid();
+    visibleGridMm = selection;
+    UpdateVisibleGrid();
 }
 
 /***********************************************************************
@@ -112,26 +112,26 @@ UpdateGrid(void)
  *              die vorhandene Zeichnung umgerechnet.
  ***********************************************************************/
 static void _near
-StoreScale(word s)
+StorePlanScale(word scaleValue)
 {
-    GBodyInstance *bi;
+    GBodyInstance *bodyInstance;
 
-    ObjLockObjBlock(OptrToHandle(gBody));
-    bi = ObjDerefVis(gBody);
-    bi->GBI_scale = s;
-    ObjMarkDirty(gBody);
-    MemUnlock(OptrToHandle(gBody));
+    ObjLockObjBlock(OptrToHandle(activeBody));
+    bodyInstance = ObjDerefVis(activeBody);
+    bodyInstance->GBI_scale = scaleValue;
+    ObjMarkDirty(activeBody);
+    MemUnlock(OptrToHandle(activeBody));
 }
 
 static word _near
-ReadScale(void)
+ReadPlanScale(void)
 {
-    word s;
+    word scaleValue;
 
-    ObjLockObjBlock(OptrToHandle(gBody));
-    s = ((GBodyInstance *) ObjDerefVis(gBody))->GBI_scale;
-    MemUnlock(OptrToHandle(gBody));
-    return s;
+    ObjLockObjBlock(OptrToHandle(activeBody));
+    scaleValue = ((GBodyInstance *) ObjDerefVis(activeBody))->GBI_scale;
+    MemUnlock(OptrToHandle(activeBody));
+    return scaleValue;
 }
 
 /* Schritte beim Massstabwechsel: erst den alten Wert aus dem Blatt
@@ -145,41 +145,41 @@ ReadScale(void)
  * weil ihre alten Schritte zum neuen Massstab nicht mehr passen. */
 @method GProcessClass, MSG_GP_SET_SCALE
 {
-    word old, ans;
+    word oldScale, answer;
 
-    if (!gBody) return;
-    old = ReadScale();
-    if (old == selection) return;
-    if (FirstChild(gBody, FALSE)) {
+    if (!activeBody) return;
+    oldScale = ReadPlanScale();
+    if (oldScale == selection) return;
+    if (FirstPlanChild(activeBody, FALSE)) {
         MemLock(OptrToHandle(@StrRescale));
-        ans = UserStandardDialog(0, 0, 0, 0, LMemDeref(@StrRescale),
+        answer = UserStandardDialog(0, 0, 0, 0, LMemDeref(@StrRescale),
                                  (CDT_QUESTION << CDBF_DIALOG_TYPE_OFFSET) |
                                  (GIT_AFFIRMATION << CDBF_INTERACTION_TYPE_OFFSET));
         MemUnlock(OptrToHandle(@StrRescale));
-        if (ans == IC_YES) {
-            RescaleAll(old, selection);
-        } else if (ans != IC_NO) {
-            @send GPScaleList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(old, FALSE);
+        if (answer == IC_YES) {
+            RescaleAllObjects(oldScale, selection);
+        } else if (answer != IC_NO) {
+            @send GPScaleList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(oldScale, FALSE);
             return;
         }
     }
     /* Fruehere Schritte passen nicht mehr zum neuen Massstab: Merkliste
      * von "Rueckgaengig" leeren */
     @call process::MSG_GEN_PROCESS_UNDO_FLUSH_ACTIONS();
-    gScale = selection;
-    haveLast = haveRoute = FALSE;
-    StoreScale(selection);
-    UpdateGrid();
-    UpdateScaleField();
+    activeScale = selection;
+    haveLastWallEnd = haveRouteEnd = FALSE;
+    StorePlanScale(selection);
+    UpdateVisibleGrid();
+    UpdateScaleDisplay();
 }
 
 /* ein anderes Dokument ist aktiv: seinen Massstab anzeigen */
 @method GProcessClass, MSG_GP_SYNC_UI
 {
-    if (!gBody) return;
-    gScale = ReadScale();
-    @send GPScaleList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(gScale, FALSE);
-    StatusHint();
+    if (!activeBody) return;
+    activeScale = ReadPlanScale();
+    @send GPScaleList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(activeScale, FALSE);
+    ShowToolHint();
 }
 
 /***********************************************************************
@@ -188,22 +188,22 @@ ReadScale(void)
 
 /* Mitte des sichtbaren Ausschnitts, eingerastet */
 static void _near
-VisibleCenter(FPt *c)
+VisibleViewCenter(FixedPoint *center)
 {
-    GStateHandle gs = @call gBody::MSG_GB_CREATE_GSTATE();
+    GStateHandle gState = @call activeBody::MSG_GB_CREATE_GSTATE();
     RectDWord r;
 
     r.RD_left = r.RD_top = 0;
-    r.RD_right = DEF_WIDTH;
-    r.RD_bottom = DEF_HEIGHT;
-    if (gs) {
-        GrGetWinBoundsDWord(gs, &r);
-        GrDestroyState(gs);
+    r.RD_right = DEFAULT_SHEET_WIDTH;
+    r.RD_bottom = DEFAULT_SHEET_HEIGHT;
+    if (gState) {
+        GrGetWinBoundsDWord(gState, &r);
+        GrDestroyState(gState);
     }
-    c->x = MakeWWFixed((sword) ((r.RD_left + r.RD_right) / 2));
-    c->y = MakeWWFixed((sword) ((r.RD_top + r.RD_bottom) / 2));
-    c->x = PtFromMm(SnapMm(MmFromPt(c->x)));
-    c->y = PtFromMm(SnapMm(MmFromPt(c->y)));
+    center->x = MakeWWFixed((sword) ((r.RD_left + r.RD_right) / 2));
+    center->y = MakeWWFixed((sword) ((r.RD_top + r.RD_bottom) / 2));
+    center->x = PointsFromMm(SnapToGridMm(MmFromPoints(center->x)));
+    center->y = PointsFromMm(SnapToGridMm(MmFromPoints(center->y)));
 }
 
 /* Raum nach Mass: Die eingetippten lichten Masse (cm) werden in
@@ -215,21 +215,21 @@ VisibleCenter(FPt *c)
  * dasteht. */
 @method GProcessClass, MSG_GP_ROOM_APPLY
 {
-    sdword w, h;
-    FPt a, b, c;
+    sdword width, height;
+    FixedPoint startPoint, endPoint, center;
 
-    if (!gBody) return;
-    w = @call GPRWidth::MSG_GEN_VALUE_GET_VALUE();
-    h = @call GPRDepth::MSG_GEN_VALUE_GET_VALUE();
-    w = (w >> 16) * 10 + wallMm;                /* licht -> Wandmitten */
-    h = (h >> 16) * 10 + wallMm;
-    VisibleCenter(&c);
-    a.x = c.x - PtFromMm(w / 2);
-    a.y = c.y - PtFromMm(h / 2);
-    b.x = a.x + PtFromMm(w);
-    b.y = a.y + PtFromMm(h);
-    AddRoom(&a, &b);
-    Deselect();
+    if (!activeBody) return;
+    width = @call GPRWidth::MSG_GEN_VALUE_GET_VALUE();
+    height = @call GPRDepth::MSG_GEN_VALUE_GET_VALUE();
+    width = (width >> 16) * 10 + wallThicknessMm;                /* licht -> Wandmitten */
+    height = (height >> 16) * 10 + wallThicknessMm;
+    VisibleViewCenter(&center);
+    startPoint.x = center.x - PointsFromMm(width / 2);
+    startPoint.y = center.y - PointsFromMm(height / 2);
+    endPoint.x = startPoint.x + PointsFromMm(width);
+    endPoint.y = startPoint.y + PointsFromMm(height);
+    AddPlanRoom(&startPoint, &endPoint);
+    DeselectAllObjects();
 }
 
 /* Wand nach Mass: Richtung aus der Auswahl oder frei als Winkel,
@@ -240,34 +240,34 @@ VisibleCenter(FPt *c)
 @method GProcessClass, MSG_GP_WALL_APPLY
 {
     static const sbyte dirX[4] = { 1, 0, -1, 0 }, dirY[4] = { 0, 1, 0, -1 };
-    sdword len;
-    WWFixedAsDWord ang;
-    word dir;
-    FPt a, b, u;
+    sdword length;
+    WWFixedAsDWord angle;
+    word directionIndex;
+    FixedPoint startPoint, endPoint, direction;
 
-    if (!gBody) return;
-    len = @call GPLLength::MSG_GEN_VALUE_GET_VALUE();
-    len = (len >> 16) * 10;
-    dir = @call GPLDir::MSG_GEN_ITEM_GROUP_GET_SELECTION();
-    if (dir < 4) {
-        u.x = MakeWWFixed(dirX[dir]);
-        u.y = MakeWWFixed(dirY[dir]);
+    if (!activeBody) return;
+    length = @call GPLLength::MSG_GEN_VALUE_GET_VALUE();
+    length = (length >> 16) * 10;
+    directionIndex = @call GPLDir::MSG_GEN_ITEM_GROUP_GET_SELECTION();
+    if (directionIndex < 4) {
+        direction.x = MakeWWFixed(dirX[directionIndex]);
+        direction.y = MakeWWFixed(dirY[directionIndex]);
     } else {
-        ang = @call GPLAngle::MSG_GEN_VALUE_GET_VALUE();
-        u.x = GrQuickCosine(ang);
-        u.y = -(sdword) GrQuickSine(ang);       /* auf dem Blatt geht y abwaerts */
+        angle = @call GPLAngle::MSG_GEN_VALUE_GET_VALUE();
+        direction.x = GrQuickCosine(angle);
+        direction.y = -(sdword) GrQuickSine(angle);       /* auf dem Blatt geht y abwaerts */
     }
-    if (haveLast) a = lastEnd; else VisibleCenter(&a);
-    Along(&b, &a, &u, PtFromMm(len));
-    UndoBegin(@UndoWall);
+    if (haveLastWallEnd) startPoint = lastWallEnd; else VisibleViewCenter(&startPoint);
+    PointAlong(&endPoint, &startPoint, &direction, PointsFromMm(length));
+    BeginUndoStep(@UndoWall);
     MakeBegin();
-    Deselect();
-    AddWall(&a, &b, wallMm);
+    DeselectAllObjects();
+    AddPlanWall(&startPoint, &endPoint, wallThicknessMm);
     MakeEnd();
-    UndoEnd();
-    Deselect();
-    lastEnd = b;
-    haveLast = TRUE;
+    EndUndoStep();
+    DeselectAllObjects();
+    lastWallEnd = endPoint;
+    haveLastWallEnd = TRUE;
 }
 
 /***********************************************************************
@@ -276,9 +276,9 @@ VisibleCenter(FPt *c)
 
 /* Vorschau auf das gewaehlte Stueck in der gewaehlten Groesse */
 static void _near
-ShowSymbol(void)
+RefreshSymbolPreview(void)
 {
-    @send GPYPreview::MSG_GV_SHOW(symId, symW, symH);
+    @send GPYPreview::MSG_GV_SHOW(chosenSymbolId, chosenWidthCm, chosenDepthCm);
 }
 
 /* Ablauf im Auswahlfenster: Gruppe waehlen fuellt die Liste neu
@@ -289,109 +289,109 @@ ShowSymbol(void)
  * darum schaltet SelectSymbol gleich das passende Werkzeug ein. */
 /* Stueck waehlen: uebliche Groesse uebernehmen, Werkzeug einschalten */
 static void _near
-SelectSymbol(word id, Boolean tool)
+SelectCatalogPiece(word markId, Boolean isPlanTool)
 {
-    symId = id;
-    if (ISSIGN(id)) {
+    chosenSymbolId = markId;
+    if (IS_SAFETY_SIGN(markId)) {
         /* Zeichen: Groesse in Papier-Millimetern, bleibt beim Wechseln */
-        symW = symH = signMm;
+        chosenWidthCm = chosenDepthCm = signSizeMm;
         @call GPYWidth::MSG_GEN_SET_NOT_ENABLED(VUM_NOW);
         @call GPYDepth::MSG_GEN_SET_NOT_ENABLED(VUM_NOW);
         @call GPYSign::MSG_GEN_SET_ENABLED(VUM_NOW);
-        ShowSymbol();
-        if (tool && gBody) SetTool(T_SYMBOL);
+        RefreshSymbolPreview();
+        if (isPlanTool && activeBody) SetCurrentTool(TOOL_SYMBOL);
         return;
     }
     @call GPYSign::MSG_GEN_SET_NOT_ENABLED(VUM_NOW);
     @call GPYWidth::MSG_GEN_SET_ENABLED(VUM_NOW);
     @call GPYDepth::MSG_GEN_SET_ENABLED(VUM_NOW);
-    symW = syms[id].w;
-    symH = syms[id].h;
-    @call GPYWidth::MSG_GEN_VALUE_SET_INTEGER_VALUE(symW, FALSE);
-    @call GPYDepth::MSG_GEN_VALUE_SET_INTEGER_VALUE(symH, FALSE);
-    ShowSymbol();
-    if (tool && gBody) SetTool(T_SYMBOL);
+    chosenWidthCm = catalogPieces[markId].widthCm;
+    chosenDepthCm = catalogPieces[markId].depthCm;
+    @call GPYWidth::MSG_GEN_VALUE_SET_INTEGER_VALUE(chosenWidthCm, FALSE);
+    @call GPYDepth::MSG_GEN_VALUE_SET_INTEGER_VALUE(chosenDepthCm, FALSE);
+    RefreshSymbolPreview();
+    if (isPlanTool && activeBody) SetCurrentTool(TOOL_SYMBOL);
 }
 
 /* Fenster zeigen und gleich das Werkzeug Zeichen nehmen */
 @method GProcessClass, MSG_GP_OPEN_SYM
 {
     @call GPSymDialog::MSG_GEN_INTERACTION_INITIATE();
-    if (gBody) SetTool(T_SYMBOL);
+    if (activeBody) SetCurrentTool(TOOL_SYMBOL);
 }
 
 @method GProcessClass, MSG_GP_SET_CATEGORY
 {
-    word n, first;
+    word count, firstIndex;
 
-    symCat = selection;
-    first = CatStart(symCat, &n);
-    @call GPYList::MSG_GEN_DYNAMIC_LIST_INITIALIZE(n);
+    chosenCategory = selection;
+    firstIndex = CategoryStart(chosenCategory, &count);
+    @call GPYList::MSG_GEN_DYNAMIC_LIST_INITIALIZE(count);
     @call GPYList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(0, FALSE);
-    SelectSymbol(first, TRUE);
+    SelectCatalogPiece(firstIndex, TRUE);
 }
 
 /* die Liste fragt nach dem Namen einer Zeile */
 @method GProcessClass, MSG_GP_SYM_QUERY
 {
-    word n;
-    char buf[40];
+    word count;
+    char textBuffer[40];
 
-    PutField(buf, @StrSyms, CatStart(symCat, &n) + item);
-    @call list::MSG_GEN_DYNAMIC_LIST_REPLACE_ITEM_TEXT(item, buf);
+    AppendListField(textBuffer, @StrSyms, CategoryStart(chosenCategory, &count) + item);
+    @call list::MSG_GEN_DYNAMIC_LIST_REPLACE_ITEM_TEXT(item, textBuffer);
 }
 
 @method GProcessClass, MSG_GP_SET_SYMBOL
 {
-    word n, first = CatStart(symCat, &n);
+    word count, firstIndex = CategoryStart(chosenCategory, &count);
 
-    if (selection < n) SelectSymbol(first + selection, TRUE);
+    if (selection < count) SelectCatalogPiece(firstIndex + selection, TRUE);
 }
 
-@method GProcessClass, MSG_GP_SET_ROT { symRot = selection; }
+@method GProcessClass, MSG_GP_SET_ROT { chosenRotation = selection; }
 
 @method GProcessClass, MSG_GP_SET_SYM_W
 {
-    symW = IntegerOf(value);
-    ShowSymbol();
+    chosenWidthCm = IntegerOf(value);
+    RefreshSymbolPreview();
 }
 
 @method GProcessClass, MSG_GP_SET_SIGN
 {
-    signMm = IntegerOf(value);
-    if (ISSIGN(symId)) {
-        symW = symH = signMm;
-        ShowSymbol();
+    signSizeMm = IntegerOf(value);
+    if (IS_SAFETY_SIGN(chosenSymbolId)) {
+        chosenWidthCm = chosenDepthCm = signSizeMm;
+        RefreshSymbolPreview();
     }
 }
 
 @method GProcessClass, MSG_GP_SET_SYM_H
 {
-    symH = IntegerOf(value);
-    ShowSymbol();
+    chosenDepthCm = IntegerOf(value);
+    RefreshSymbolPreview();
 }
 
 /***********************************************************************
  *              Plan einrichten
  ***********************************************************************/
 
-/* Eingabefeld lesen, hoechstens max - 1 Zeichen */
+/* Eingabefeld lesen, hoechstens maxLength - 1 Zeichen */
 static void _near
-GetField(optr field, char *buf, word max)
+ReadDataField(optr field, char *textBuffer, word maxLength)
 {
-    *buf = 0;
-    if (@call field::MSG_VIS_TEXT_GET_TEXT_SIZE() < max)
-        @call field::MSG_VIS_TEXT_GET_ALL_PTR(buf);
+    *textBuffer = 0;
+    if (@call field::MSG_VIS_TEXT_GET_TEXT_SIZE() < maxLength)
+        @call field::MSG_VIS_TEXT_GET_ALL_PTR(textBuffer);
 }
 
 /* Planangabe i vom Blatt in das Eingabefeld uebernehmen */
 static void _near
-ShowField(optr field, word i)
+ShowDataField(optr field, word i)
 {
-    char buf[FIELD_LEN];
+    char textBuffer[FIELD_LENGTH];
 
-    ReadFrameText(FR_DATA + i, buf, FIELD_LEN);
-    @call field::MSG_VIS_TEXT_REPLACE_ALL_PTR(buf, 0);
+    ReadFramePartText(FRAME_PART_DATA + i, textBuffer, FIELD_LENGTH);
+    @call field::MSG_VIS_TEXT_REPLACE_ALL_PTR(textBuffer, 0);
 }
 
 /* Dialog oeffnen: Angaben zeigen, die schon auf dem Plan stehen */
@@ -404,59 +404,59 @@ ShowField(optr field, word i)
 @method GProcessClass, MSG_GP_OPEN_FRAME
 {
     TimerDateAndTime now;
-    char buf[TITLE_LEN], *p;
-    word w, h, i, fo;
+    char textBuffer[TITLE_LENGTH], *textEnd;
+    word width, height, i, frameOptions;
 
-    if (!gBody) return;
-    fo = ReadFrame(&w, &h);
-    if (fo & FO_ANY) {
+    if (!activeBody) return;
+    frameOptions = ReadFrameSettings(&width, &height);
+    if (frameOptions & FRAME_OPTION_ANY) {
         for (i = 0; i < 4; i++)
-            if (paper[i][0] == w && paper[i][1] == h)
+            if (paper[i][0] == width && paper[i][1] == height)
                 @call GPFFormat::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(i, FALSE);
-        @call GPFOpts::MSG_GEN_BOOLEAN_GROUP_SET_GROUP_STATE(fo & ~FO_ANY, 0);
-        ReadFrameText(FR_TITLE, buf, TITLE_LEN);
-        if (*buf) @call GPFTitle::MSG_VIS_TEXT_REPLACE_ALL_PTR(buf, 0);
-        ShowField(@GPFObject, 0);
-        ShowField(@GPFFloor, 1);
-        ShowField(@GPFNumber, 2);
-        ShowField(@GPFAuthor, 3);
-        ShowField(@GPFDate, 4);
-        ObjLockObjBlock(OptrToHandle(gBody));
-        strcpy(buf, ((GBodyInstance *) ObjDerefVis(gBody))->GBI_phone);
-        MemUnlock(OptrToHandle(gBody));
-        @call GPFPhone::MSG_VIS_TEXT_REPLACE_ALL_PTR(buf, 0);
+        @call GPFOpts::MSG_GEN_BOOLEAN_GROUP_SET_GROUP_STATE(frameOptions & ~FRAME_OPTION_ANY, 0);
+        ReadFramePartText(FRAME_PART_TITLE, textBuffer, TITLE_LENGTH);
+        if (*textBuffer) @call GPFTitle::MSG_VIS_TEXT_REPLACE_ALL_PTR(textBuffer, 0);
+        ShowDataField(@GPFObject, 0);
+        ShowDataField(@GPFFloor, 1);
+        ShowDataField(@GPFNumber, 2);
+        ShowDataField(@GPFAuthor, 3);
+        ShowDataField(@GPFDate, 4);
+        ObjLockObjBlock(OptrToHandle(activeBody));
+        strcpy(textBuffer, ((GBodyInstance *) ObjDerefVis(activeBody))->GBI_phone);
+        MemUnlock(OptrToHandle(activeBody));
+        @call GPFPhone::MSG_VIS_TEXT_REPLACE_ALL_PTR(textBuffer, 0);
     } else {
         /* neuer Plan: heutiges Datum vorschlagen */
         TimerGetDateAndTime(&now);
-        p = PutN(buf, now.TDAT_day, 2);
-        p = PutS(p, ".");
-        p = PutN(p, now.TDAT_month, 2);
-        p = PutS(p, ".");
-        PutN(p, now.TDAT_year, 4);
-        @call GPFDate::MSG_VIS_TEXT_REPLACE_ALL_PTR(buf, 0);
+        textEnd = AppendNumber(textBuffer, now.TDAT_day, 2);
+        textEnd = AppendText(textEnd, ".");
+        textEnd = AppendNumber(textEnd, now.TDAT_month, 2);
+        textEnd = AppendText(textEnd, ".");
+        AppendNumber(textEnd, now.TDAT_year, 4);
+        @call GPFDate::MSG_VIS_TEXT_REPLACE_ALL_PTR(textBuffer, 0);
     }
     @call GPFrameDialog::MSG_GEN_INTERACTION_INITIATE();
 }
 
 @method GProcessClass, MSG_GP_FRAME_APPLY
 {
-    char title[TITLE_LEN], phone[FIELD_LEN], data[FR_NDATA][FIELD_LEN];
-    word fmt, fo;
+    char titleText[TITLE_LENGTH], phoneText[FIELD_LENGTH], data[FRAME_PART_DATA_COUNT][FIELD_LENGTH];
+    word paperFormat, frameOptions;
 
-    if (!gBody) return;
-    fmt = @call GPFFormat::MSG_GEN_ITEM_GROUP_GET_SELECTION();
-    fo = @call GPFOpts::MSG_GEN_BOOLEAN_GROUP_GET_SELECTED_BOOLEANS();
-    GetField(@GPFTitle, title, TITLE_LEN);
-    GetField(@GPFPhone, phone, FIELD_LEN);
-    GetField(@GPFObject, data[0], FIELD_LEN);
-    GetField(@GPFFloor, data[1], FIELD_LEN);
-    GetField(@GPFNumber, data[2], FIELD_LEN);
-    GetField(@GPFAuthor, data[3], FIELD_LEN);
-    GetField(@GPFDate, data[4], FIELD_LEN);
-    ScaleText(data[FR_SCALE]);
-    if (fmt > 3) fmt = 0;
+    if (!activeBody) return;
+    paperFormat = @call GPFFormat::MSG_GEN_ITEM_GROUP_GET_SELECTION();
+    frameOptions = @call GPFOpts::MSG_GEN_BOOLEAN_GROUP_GET_SELECTED_BOOLEANS();
+    ReadDataField(@GPFTitle, titleText, TITLE_LENGTH);
+    ReadDataField(@GPFPhone, phoneText, FIELD_LENGTH);
+    ReadDataField(@GPFObject, data[0], FIELD_LENGTH);
+    ReadDataField(@GPFFloor, data[1], FIELD_LENGTH);
+    ReadDataField(@GPFNumber, data[2], FIELD_LENGTH);
+    ReadDataField(@GPFAuthor, data[3], FIELD_LENGTH);
+    ReadDataField(@GPFDate, data[4], FIELD_LENGTH);
+    AppendScaleText(data[FRAME_PART_SCALE]);
+    if (paperFormat > 3) paperFormat = 0;
     @call application::MSG_GEN_APPLICATION_MARK_BUSY();
-    SetupFrame(fmt, fo, title, phone, data);
+    SetupPlanFrame(paperFormat, frameOptions, titleText, phoneText, data);
     @call application::MSG_GEN_APPLICATION_MARK_NOT_BUSY();
 }
 
@@ -465,44 +465,44 @@ ShowField(optr field, word i)
  ***********************************************************************/
 @method GProcessClass, MSG_GP_LEGEND
 {
-    if (gBody && !RefreshLegend()) Tell(@StrNoFrame);
+    if (activeBody && !RefreshPlanLegend()) ShowMessage(@StrNoFrame);
 }
 
 /* Beides laesst sich nicht mit "Rueckgaengig" zuruecknehmen, aber von
  * Hand: viermal drehen ergibt die alte Lage. */
 @method GProcessClass, MSG_GP_ROTATE
 {
-    Layout y;
-    FPt    c;
+    SheetLayout layout;
+    FixedPoint    center;
 
-    if (!gBody) return;
+    if (!activeBody) return;
     @call process::MSG_GEN_PROCESS_UNDO_FLUSH_ACTIONS();
-    DrawCenter(&c, &y);
-    RotatePlan(&c);
+    DrawPlanCenter(&center, &layout);
+    RotateWholePlan(&center);
 }
 
 @method GProcessClass, MSG_GP_CENTER
 {
-    if (!gBody) return;
+    if (!activeBody) return;
     @call process::MSG_GEN_PROCESS_UNDO_FLUSH_ACTIONS();
-    Deselect();
-    CenterPlan(TRUE);
+    DeselectAllObjects();
+    CenterWholePlan(TRUE);
 }
 
 /* alles markieren ausser Rahmen und Legende */
 @method GProcessClass, MSG_GP_SELECT_PLAN
 {
-    optr o;
-    word id, k;
-    FPt  lo, hi;
+    optr object;
+    word markId, index;
+    FixedPoint  lowCorner, highCorner;
 
-    if (!gBody) return;
-    SetTool(T_NONE);
-    Deselect();
-    PlanBounds(&lo, &hi);
-    for (o = FirstChild(gBody, FALSE); o; o = NextChild(o)) {
-        k = MarkOf(o, &id);
-        if (!Fixed(o, k, id)) @call o::MSG_GO_BECOME_SELECTED(HUM_NOW);
+    if (!activeBody) return;
+    SetCurrentTool(TOOL_NONE);
+    DeselectAllObjects();
+    MeasurePlanBounds(&lowCorner, &highCorner);
+    for (object = FirstPlanChild(activeBody, FALSE); object; object = NextPlanChild(object)) {
+        index = MarkOfObject(object, &markId);
+        if (!IsFixedSizeObject(object, index, markId)) @call object::MSG_GO_BECOME_SELECTED(HUM_NOW);
     }
 }
 
@@ -517,16 +517,16 @@ ShowField(optr field, word i)
  * hier steht nur der Ablauf. */
 @method GProcessClass, MSG_GP_CHECK
 {
-    MemHandle mh;
-    char *p;
+    MemHandle memoryHandle;
+    char *textEnd;
 
-    if (!gBody) return;
-    mh = MemAlloc(CHECK_MAX, HF_SWAPABLE | HF_SHARABLE, HAF_LOCK);
-    p = MemDeref(mh);
-    CheckPlan(p);
-    @call GPIText::MSG_VIS_TEXT_REPLACE_ALL_PTR(p, 0);
+    if (!activeBody) return;
+    memoryHandle = MemAlloc(CHECK_REPORT_MAX, HF_SWAPABLE | HF_SHARABLE, HAF_LOCK);
+    textEnd = MemDeref(memoryHandle);
+    CheckWholePlan(textEnd);
+    @call GPIText::MSG_VIS_TEXT_REPLACE_ALL_PTR(textEnd, 0);
     @call GPIText::MSG_VIS_TEXT_SELECT_START();         /* Anfang zeigen */
-    MemFree(mh);
+    MemFree(memoryHandle);
     @call GPCheckDialog::MSG_GEN_INTERACTION_INITIATE();
 }
 
@@ -542,15 +542,15 @@ ShowField(optr field, word i)
  * stehen. Die Statuszeile bekommt ihre Anfangserklaerung. */
 @method GProcessClass, MSG_GEN_PROCESS_OPEN_APPLICATION
 {
-    word n;
+    word count;
 
     TokenDefineToken(TOKEN_CHARS('R', 'E', 'T', 'D'), MANUF_ID, @GDocMonikerList, 0);
     @callsuper();
-    CatStart(0, &n);
-    @call GPYList::MSG_GEN_DYNAMIC_LIST_INITIALIZE(n);
+    CategoryStart(0, &count);
+    @call GPYList::MSG_GEN_DYNAMIC_LIST_INITIALIZE(count);
     @call GPYList::MSG_GEN_ITEM_GROUP_SET_SINGLE_SELECTION(0, FALSE);
-    SelectSymbol(0, FALSE);
-    StatusHint();
+    SelectCatalogPiece(0, FALSE);
+    ShowToolHint();
 }
 
 #pragma code_seg()

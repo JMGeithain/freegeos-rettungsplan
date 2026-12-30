@@ -1,5 +1,7 @@
 # Rettungsplan für FreeGEOS
 
+> **Version 1.1.3** (30. Dezember 2026): GitHub-Kommentare der Planer-Engine mit 1.1.2 zusammengeführt (nur Kommentare, kein Code); Info-Fenster mit der Zeile „Programmiert mit Hilfe von KI (Muse, ChatGPT und Claude)“. Von Johannes bestätigt („super, alles geht“) und hochgeladen.
+
 [English](README.en.md)
 
 Flucht- und Rettungspläne nach DIN ISO 23601 / ASR A1.3 zeichnen – unter
@@ -117,6 +119,10 @@ Fluchtwege und Zeichen. Keine Benutzerebenen, kein Vorlagen-Assistent.
 
 ## Änderungen
 
+- **1.1.1** Sprechende Namen im Quelltext (Küchenplaner-Glossar der
+  Planer-Engine übertragen, dazu eigene Kurzcluster; siehe
+  `ARCHITEKTUR.md`), Verhalten unverändert.
+
 - **1.1** Werkzeuge der Leiste Plan als sechs Gruppen für „Werkzeugleisten
   einrichten“ und den schwebenden Werkzeugkasten; Symbole statt Textfelder für
   Zeichen, Einrichten, Wand, Tür, Fenster, Raum, Fläche und Fluchtweg; aktuelle
@@ -164,3 +170,7 @@ pmake escpl.geo escplec.geo
 ---
 
 2026 © Johannes Möller, Syhra · Apache-2.0
+
+## Echte GeoWrite-Hilfe (25. Dezember 2026)
+
+Aus `hilfe/HILFE-VORSCHLAG.TXT` wurde die compilierte Hilfedatei `fertig/RETTH.000` („Rettungsplan Hilfe“), `fertig/ESCPH.000` („Escape Plan Help“) erzeugt (Berkeley-Systemschrift, Umlaute korrekt). Sie gehört nach `USERDATA\HELP`; F1 bzw. das Fragezeichen öffnet sie. Nur eine Sprachfassung mit demselben Langnamen darf dort liegen. Von Johannes auf seinem System bestätigt und hochgeladen.

@@ -3,3 +3,6 @@
 # Python-Hilfsskripte (Bau, Bilder, Hilfe) als Hauptsprache.
 *.goc linguist-language=C
 *.goh linguist-language=C
+*.TXT -text
+*.goc -text
+*.goh -text
