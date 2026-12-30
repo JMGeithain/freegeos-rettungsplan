@@ -1,5 +1,6 @@
-ESCAPE PLAN 1.1 FOR FREEGEOS
+ESCAPE PLAN 1.1.3 FOR FREEGEOS
 ============================
+Programmed with the help of AI (Muse, ChatGPT and Claude)
 
 Draw escape and evacuation plans according to ISO 23601.
 Contains the tools, menus and tool bars of GeoDraw plus the menu and
