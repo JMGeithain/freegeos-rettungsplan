@@ -1,0 +1,128 @@
+# TOC | Rettungsplan – Hilfe
+Mit Rettungsplan zeichnen Sie Flucht- und Rettungspläne.
+> Plan einrichten -> RAHMEN
+> Grundriss zeichnen -> GRUNDRISS
+> Fluchtwege und Fluchtflächen -> FLUCHTWEG
+> Zeichen, Bauteile, Standort -> ZEICHEN
+> Legende und Prüfung -> PRUEFEN
+> Drehen, Maßstab, Drucken -> AUSGABE
+> Werkzeugleisten -> LEISTEN
+> Zeichnen wie in GeoDraw -> ZEICHNEN
+> Dokumente öffnen und speichern -> dbDCBig
+
+# RAHMEN | Plan einrichten
+Das Symbol "Plan einrichten" öffnet den Dialog. Wählen Sie das Blatt: DIN A3, für einzelne Räume auch DIN A4. Kreuzen Sie an, was auf dem Plan stehen soll, und füllen Sie die Angaben aus. Die Notrufnummer erscheint in den Verhaltensregeln. Sie können den Dialog jederzeit wieder aufrufen: der Rahmen wird ersetzt, die Zeichnung bleibt. Die Regeltexte ändern Sie mit dem Text-Werkzeug.
+
+# GRUNDRISS | Grundriss zeichnen
+Mit Raum ziehen Sie vier Wände auf einmal, mit Wand einzelne Wände. Enden rasten an Wänden ein. Türen und Fenster klicken Sie auf eine Wand. Für schräge Wände schalten Sie unter Plan/Vorgaben "Nur rechtwinklig zeichnen" aus. Genaue Maße: "Raum nach Maß" und "Wand nach Maß". Mit Raumname beschriften Sie einen Raum.
+
+# FLUCHTWEG | Fluchtwege und Fluchtflächen
+**Fluchtfläche:** Klicken Sie in einen geschlossenen Flur (hellgrün) oder Treppenraum (grün; Knopf mit Auswahl daneben). Fluchtweg: Ziehen Sie in Fluchtrichtung. Das nächste Stück schließt am Ende an.
+
+# ZEICHEN | Zeichen, Bauteile, Standort
+Das Symbol mit den vier Zeichen öffnet die Auswahl. Wählen Sie Gruppe und Zeichen und klicken Sie in den Plan. Zeichen haben eine feste Größe auf dem Papier, mindestens 7 mm; Bauteile haben wirkliche Maße. "Drehung" wirkt auf Pfeile und Bauteile. Der Standort ist der Ort, an dem der Plan hängt; ein neuer ersetzt den alten.
+
+# PRUEFEN | Legende und Prüfung
+"Legende aktualisieren" trägt alle Zeichen und Farben ein, die auf dem Plan vorkommen. "Plan prüfen" vergleicht den Plan mit formalen Vorgaben. FEHLT: bitte ergänzen. Hinweis: bitte selbst beurteilen. Vor dem Aushang muss eine fachkundige Person den Plan vor Ort prüfen.
+
+# AUSGABE | Drehen, Maßstab, Drucken
+Was am Aushangort links liegt, muss auch im Plan links liegen. "Plan drehen" dreht die Zeichnung um 90 Grad; Zeichen und Texte bleiben aufrecht. Prüfen Sie danach die Richtung der Notausgangszeichen. Beim Wechsel des Maßstabs fragt das Programm, ob es umrechnen soll. Für A3 wählen Sie im Druckdialog unter Optionen das passende Papier.
+
+# ZEICHNEN | Zeichnen wie in GeoDraw
+Alle übrigen Werkzeuge und Menüs arbeiten wie in GeoDraw. Sie wirken auch auf Wände, Fluchtwege und Zeichen. Den Lageplan im Feld Übersichtsplan zeichnen Sie mit diesen Werkzeugen.
+
+# LEISTEN | Werkzeugleisten
+Die Werkzeuge für den Plan bilden sechs kleine Gruppen. Knöpfe mit einem Strich daneben klappen eine Auswahl auf, zum Beispiel die Wanddicke. Mit Optionen/Werkzeugleisten einrichten legen Sie jede Gruppe in eine andere Leiste oder in den schwebenden Werkzeugkasten. Ziehen Sie den Kasten an der Ecke größer oder kleiner: die Gruppen brechen um. Sichern Sie die Anordnung mit Optionen/Einstellungen sichern.
+
+# dbDCBig | Neu oder Öffnen
+Dieses Fenster erscheint beim Start und immer, wenn kein Dokument offen ist.
+* **Neu:** beginnt ein leeres Dokument. Einen Namen bekommt es beim ersten Speichern.
+* **Vorlage:** beginnt ein neues Dokument mit dem Inhalt einer Vorlage, siehe [Vorlage verwenden](dbDCTemp).
+* **Öffnen:** holt ein gespeichertes Dokument, siehe [Dokument öffnen](dbDCOpen).
+Je nach Programm und Einstellung fehlt der eine oder andere Knopf.
+Im Menü **Datei** finden Sie später:
+* [Speichern unter](dbDCSaveAs)
+* [Drucken](dbPrint)
+Unter **Datei**, **Sonstiges** stehen:
+* [Kopieren nach](dbDCCopy) und [Verschieben nach](dbDCMove)
+* [Umbenennen](dbDCRen)
+* [Als Vorlage speichern](dbDCSaveAT)
+* [Dokument-Notizen](dbDCNote), [Dokument-Passwort](dbDCSetPass) und [Dokument-Typ](dbDCType)
+Notizen, Passwort, Typ und Umbenennen sind erst wählbar, wenn das Dokument gespeichert ist.
+Zurück: [Inhalt](TOC)
+
+# dbDCNew | Neues Dokument benennen
+Geben Sie einen Namen für das neue Dokument ein und bestätigen Sie. Unter diesem Namen finden Sie es später bei **Öffnen** wieder.
+Der Name darf bis zu 32 Zeichen lang sein. Gibt es ihn im selben Ordner schon, wählen Sie einen anderen.
+Siehe auch: [Neu oder Öffnen](dbDCBig)
+
+# dbDCOpen | Dokument öffnen
+1. Wählen Sie in der Liste das Dokument. Ein Doppelklick auf einen Ordner zeigt dessen Inhalt.
+2. Klicken Sie auf **Öffnen** oder klicken Sie das Dokument doppelt an.
+Die Liste zeigt nur Dokumente, die zu diesem Programm gehören. Fehlt eines, liegt es vermutlich in einem anderen Ordner oder auf einem anderen Laufwerk.
+Lässt sich wählen, ob das Dokument **zum Bearbeiten** geöffnet wird, können Sie es ohne diese Einstellung nur ansehen.
+Ist das Dokument geschützt, fragt GEOS nach dem [Passwort](dbDCGetPass).
+
+# dbDCTemp | Vorlage verwenden
+Wählen Sie eine Vorlage aus der Liste. GEOS öffnet eine Kopie davon als neues Dokument ohne Namen. Die Vorlage selbst bleibt unverändert, Sie können sie beliebig oft verwenden.
+Ist die Liste leer, gibt es noch keine Vorlage. So legen Sie eine an: [Als Vorlage speichern](dbDCSaveAT)
+
+# dbDCSaveAs | Speichern unter
+1. Öffnen Sie in der Liste den Ordner, in dem das Dokument liegen soll. Vorgabe ist der Ordner DOCUMENT.
+2. Geben Sie bei **Neuer Name** den Namen ein, bis zu 32 Zeichen.
+3. Klicken Sie auf **Speichern**.
+War das Dokument schon gespeichert, bleibt die alte Fassung unter ihrem Namen erhalten. Sie arbeiten danach in der neuen weiter.
+Gibt es den Namen schon, fragt GEOS nach, bevor das vorhandene Dokument ersetzt wird.
+
+# dbDCSaveAT | Als Vorlage speichern
+Speichert das Dokument als Vorlage für neue Dokumente. Geben Sie einen Namen ein und klicken Sie auf **Speichern**.
+Lassen Sie den vorgeschlagenen Ordner stehen. Nur dann erscheint die Vorlage später in der Liste.
+Weiter: [Vorlage verwenden](dbDCTemp)
+
+# dbDCCopy | Dokument kopieren
+Legt eine Kopie des Dokuments in einem anderen Ordner oder auf einem anderen Laufwerk an, zum Beispiel als Sicherung.
+1. Öffnen Sie in der Liste den Zielordner.
+2. Ändern Sie, wenn Sie möchten, den Namen der Kopie.
+3. Bestätigen Sie mit dem Knopf zum Kopieren.
+Sie arbeiten danach im ursprünglichen Dokument weiter.
+
+# dbDCMove | Dokument verschieben
+Verschiebt das Dokument in einen anderen Ordner oder auf ein anderes Laufwerk. Am alten Platz ist es danach nicht mehr.
+1. Öffnen Sie in der Liste den Zielordner.
+2. Ändern Sie, wenn Sie möchten, den Namen.
+3. Bestätigen Sie mit dem Knopf zum Verschieben.
+
+# dbDCRen | Dokument umbenennen
+Geben Sie den neuen Namen ein, bis zu 32 Zeichen, und bestätigen Sie. Inhalt und Ordner bleiben gleich.
+
+# dbDCNote | Dokument-Notizen
+Hier schreiben Sie eine kurze Bemerkung zum Dokument, zum Beispiel Zweck oder Stand der Arbeit. Sie gehört zur Datei, steht aber nicht im Dokument und wird nicht gedruckt.
+Beim Verwenden einer Vorlage zeigt GEOS die Notizen an. So lassen sich Vorlagen leichter unterscheiden.
+
+# dbDCType | Dokument-Typ
+Legt fest, wie sich das Dokument öffnen lässt:
+* **Normal:** lässt sich öffnen und ändern. Das ist fast immer richtig.
+* **Nur-Lesen:** lässt sich ansehen, aber nicht ändern.
+* **Vorlage:** Beim Öffnen entsteht jedes Mal ein neues Dokument mit diesem Inhalt.
+* **Nur-Lesen-Vorlage:** eine Vorlage, die sich nicht ändern lässt
+* **Allgemein:** nur in einem Netzwerk von Bedeutung
+Bestätigen Sie mit **Typ ändern**.
+
+# dbDCSetPass | Dokument-Passwort setzen
+Geben Sie ein Passwort ein und klicken Sie auf **Passwort ändern**. GEOS fragt es künftig bei jedem Öffnen ab.
+**Wichtig:** Merken Sie sich das Passwort gut. Ohne Passwort lässt sich das Dokument nicht mehr öffnen.
+Der Schutz hält neugierige Blicke ab, verschlüsselt das Dokument aber nicht sicher.
+
+# dbDCGetPass | Passwort eingeben
+Dieses Dokument ist mit einem Passwort geschützt. Geben Sie es ein und bestätigen Sie.
+Mit **Abbrechen** bleibt das Dokument geschlossen. Ist das Passwort vergessen, hilft nur eine ungeschützte Kopie.
+Siehe auch: [Dokument-Passwort setzen](dbDCSetPass)
+
+# dbPrint | Druckfenster
+* **Drucker:** Öffnen Sie die Liste, um einen anderen Drucker zu wählen.
+* **Optionen:** Papiersorte, Papierzufuhr und weitere Einstellungen des Druckers
+* **Druck-Qualität:** hoch für das fertige Blatt, niedrig für einen schnellen Probedruck
+* **Kopien:** wie oft jede Seite gedruckt wird
+Darunter stehen oft eigene Einstellungen des Programms.
+Meldet GEOS, dass das Dokument nicht auf das Papier passt, stimmt meist die Papiersorte unter **Optionen** nicht.
+Einen Drucker richten Sie in den Voreinstellungen von GEOS ein.

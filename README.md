@@ -173,4 +173,4 @@ pmake escpl.geo escplec.geo
 
 ## Echte GeoWrite-Hilfe (25. Dezember 2026)
 
-Aus `hilfe/HILFE-VORSCHLAG.TXT` wurde die compilierte Hilfedatei `fertig/RETTH.000` („Rettungsplan Hilfe“), `fertig/ESCPH.000` („Escape Plan Help“) erzeugt (Berkeley-Systemschrift, Umlaute korrekt). Sie gehört nach `USERDATA\HELP`; F1 bzw. das Fragezeichen öffnet sie. Nur eine Sprachfassung mit demselben Langnamen darf dort liegen. Von Johannes auf seinem System bestätigt und hochgeladen.
+Aus `hilfe/rettungsplan-de.txt` und `hilfe/rettungsplan-en.txt` wurde die compilierte Hilfedatei `fertig/RETTH.000` („Rettungsplan Hilfe“), `fertig/ESCPH.000` („Escape Plan Help“) erzeugt (mit `tools/hilfe.py`; Inhaltsverzeichnis mit blauen Pfeilen). Sie gehört nach `USERDATA\HELP`; F1 bzw. das Fragezeichen öffnet sie. Nur eine Sprachfassung mit demselben Langnamen darf dort liegen. Von Johannes auf seinem System bestätigt und hochgeladen.

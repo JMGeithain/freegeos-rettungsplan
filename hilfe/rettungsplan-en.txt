@@ -1,0 +1,127 @@
+# TOC | Escape Plan – Help
+Use Escape Plan to draw escape and evacuation plans.
+> Set up the plan -> FRAME
+> Draw the floor plan -> FLOORPLAN
+> Escape routes and escape areas -> ROUTE
+> Signs, building elements, You are here -> SIGNS
+> Legend and check -> CHECK
+> Rotate, scale, print -> OUTPUT
+> Tool bars -> BARS
+> Draw as in GeoDraw -> DRAW
+> Opening and saving documents -> dbDCBig
+
+# FRAME | Set up the plan
+The "Set up plan" icon opens the dialog. Choose the sheet: A3, or A4 for single rooms. Tick what is to appear on the plan and fill in the details. The emergency number appears in the instructions. You can open the dialog again at any time: the frame is replaced, the drawing is kept. Change the instructions with the text tool.
+
+# FLOORPLAN | Draw the floor plan
+Room draws four walls at once, Wall draws single walls. Ends snap to walls. Click doors and windows onto a wall. For slanted walls switch off "Only draw at right angles" under Plan/Defaults. For exact sizes use "Room by dimensions" and "Wall by dimensions". Room name labels a room.
+
+# ROUTE | Escape routes and escape areas
+**Escape area:** click in an enclosed corridor (light green) or stairwell (green; button with a choice next to it). Escape route: drag in the direction of escape. The next section joins on at the end.
+
+# SIGNS | Signs, building elements, You are here
+The icon with the four signs opens the selection. Choose a group and a sign and click on the plan. Signs have a fixed size on paper, at least 7 mm; building elements have real dimensions. "Rotation" applies to arrows and building elements. "You are here" marks the place where the plan is displayed; a new mark replaces the old one.
+
+# CHECK | Legend and check
+"Update legend" enters all signs and colours used on the plan. "Check plan" compares the plan with formal requirements. MISSING: please add. Note: please judge for yourself. Before the plan is displayed, a competent person must check it on site.
+
+# OUTPUT | Rotate, scale, print
+What is on the left at the display location must also be on the left of the plan. "Rotate plan" turns the drawing by 90 degrees; signs and texts stay upright. Afterwards check the direction of the emergency exit signs. When you change the scale, the program asks whether to convert the drawing. For A3 choose the paper under Options in the print dialog.
+
+# DRAW | Draw as in GeoDraw
+All other tools and menus work as in GeoDraw. They also apply to walls, escape routes and signs. Use them to draw the site plan in the Overview plan box.
+
+# BARS | Tool bars
+The tools for the plan form six small groups. Buttons with a dash next to them open a choice, for example the wall thickness. With Options/Customize Tool Bars you move each group to another bar or to the floating tool box. Drag the corner of the box to resize it: the groups wrap. Keep the arrangement with Options/Save Options.
+
+# dbDCBig | New or Open
+This window appears when you start the program and whenever no document is open.
+* **New:** starts an empty document. It gets its name when you first save it.
+* **Template:** starts a new document with the contents of a template, see [Using a template](dbDCTemp).
+* **Open:** opens a saved document, see [Opening a document](dbDCOpen).
+Depending on the program and its settings, one of these buttons may be missing.
+In the **File** menu you will later find:
+* [Save As](dbDCSaveAs)
+* [Print](dbPrint)
+**File**, **Other** contains:
+* [Copy To](dbDCCopy) and [Move To](dbDCMove)
+* [Rename](dbDCRen)
+* [Save as Template](dbDCSaveAT)
+* [Document notes](dbDCNote), [document password](dbDCSetPass) and [document type](dbDCType)
+Notes, password, type and Rename only become available once the document has been saved.
+Back to: [Contents](TOC)
+
+# dbDCNew | Naming a new document
+Enter a name for the new document and confirm. Use this name to find it again with **Open**.
+The name can be up to 32 characters long. If it already exists in the same folder, choose another one.
+See also: [New or Open](dbDCBig)
+
+# dbDCOpen | Opening a document
+1. Select the document in the list. Double-click a folder to see what is in it.
+2. Click **Open**, or double-click the document.
+The list only shows documents that belong to this program. If one is missing, it is probably in another folder or on another drive.
+If you can choose whether to open the document **For Editing**, leaving this off lets you look at it but not change it.
+If the document is protected, GEOS asks for the [password](dbDCGetPass).
+
+# dbDCTemp | Using a template
+Select a template from the list. GEOS opens a copy of it as a new, untitled document. The template itself stays unchanged, so you can use it as often as you like.
+If the list is empty, there are no templates yet. To make one, see [Saving as a template](dbDCSaveAT).
+
+# dbDCSaveAs | Save As
+1. In the list, open the folder where the document should go. The default is the DOCUMENT folder.
+2. Enter the name, up to 32 characters.
+3. Click **Save**.
+If the document was saved before, the old version is kept under its own name. You continue working in the new one.
+If the name already exists, GEOS asks before it replaces the existing document.
+
+# dbDCSaveAT | Saving as a template
+Saves the document as a template for new documents. Enter a name and click **Save**.
+Keep the suggested folder. Otherwise the template will not show up in the list later.
+Next: [Using a template](dbDCTemp)
+
+# dbDCCopy | Copying a document
+Puts a copy of the document in another folder or on another drive, for example as a backup.
+1. In the list, open the folder where the copy should go.
+2. Change the name of the copy if you like.
+3. Click **Copy To**.
+Afterwards you continue working in the original document.
+
+# dbDCMove | Moving a document
+Moves the document to another folder or drive. It is then no longer in its old place.
+1. In the list, open the folder where the document should go.
+2. Change the name if you like.
+3. Click **Move To**.
+
+# dbDCRen | Renaming a document
+Enter the new name, up to 32 characters, and click **Rename**. The contents and the folder stay the same.
+
+# dbDCNote | Document notes
+Write a short remark about the document here, such as its purpose or how far you have got. It belongs to the file, but it does not appear in the document and is not printed.
+When you choose a template, GEOS shows its notes. That makes it easier to tell templates apart.
+
+# dbDCType | Document type
+Determines how the document can be opened:
+* **Normal:** can be opened and changed. This is almost always the right choice.
+* **Read-Only:** can be looked at but not changed.
+* **Template:** every time it is opened, a new document with these contents is made. A template can be read-only, too.
+* **Public** and **Multi-User:** only matter on a network
+Confirm with **Change Type**.
+
+# dbDCSetPass | Setting a password
+Enter a password and click **Change Password**. From then on, GEOS asks for it every time the document is opened.
+**Important:** Make sure you remember the password. Without it, the document cannot be opened again.
+The password keeps curious eyes away, but it does not encrypt the document securely.
+
+# dbDCGetPass | Entering the password
+This document is protected by a password. Enter it and confirm.
+If you click **Cancel**, the document stays closed. If the password is lost, only an unprotected copy will help.
+See also: [Setting a password](dbDCSetPass)
+
+# dbPrint | Print window
+* **Printer:** open the list to choose another printer.
+* **Options:** paper type, paper source and other printer settings
+* **Print quality:** high for the finished sheet, low for a quick test print
+* **Number of Copies:** how often each page is printed
+Below these you will often find settings that belong to the program itself.
+If GEOS reports that the document does not fit on the paper, the paper type under **Options** is usually wrong.
+You set up a printer in the GEOS Preferences.
